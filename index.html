@@ -1,0 +1,3554 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QDII基金净值模拟跟踪</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --ink: #162033;
+      --muted: #647187;
+      --line: #dce2ec;
+      --blue: #1f66d1;
+      --blue-soft: #edf4ff;
+      --green: #11845b;
+      --green-soft: #edf8f4;
+      --red: #c83f4d;
+      --red-soft: #fff0f2;
+      --amber: #b87318;
+      --amber-soft: #fff8ec;
+      --shadow: 0 18px 42px rgba(35, 44, 68, 0.09);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Microsoft YaHei", Arial, sans-serif;
+      letter-spacing: 0;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .app {
+      width: min(1440px, 100%);
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .title {
+      min-width: 0;
+    }
+
+    .title h1,
+    .title h2 {
+      margin: 0;
+      font-size: clamp(24px, 3vw, 38px);
+      line-height: 1.12;
+      overflow-wrap: anywhere;
+    }
+
+    .title p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 0 0 auto;
+      min-height: 38px;
+      border: 1px solid #b9d8c9;
+      border-radius: 999px;
+      padding: 0 14px;
+      color: var(--green);
+      background: #f1fbf6;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .pulse {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 0 rgba(17, 132, 91, 0.36);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      70% {
+        box-shadow: 0 0 0 9px rgba(17, 132, 91, 0);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(17, 132, 91, 0);
+      }
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .panel-head h3 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .panel-head span {
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .board-head {
+      align-items: flex-start;
+    }
+
+    .head-tools {
+      display: grid;
+      justify-items: end;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .head-tools > span {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+
+    .board {
+      padding: 18px;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) 190px 130px;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .field label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    input,
+    select {
+      width: 100%;
+      min-height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      padding: 0 12px;
+      outline: none;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(31, 102, 209, 0.12);
+    }
+
+    .fund-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .home-actions {
+      position: relative;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .action-button,
+    .fav-toggle {
+      min-height: 40px;
+      border: 1px solid #b7c9e8;
+      border-radius: 8px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      padding: 7px 11px;
+      font-weight: 900;
+      line-height: 1.15;
+      white-space: nowrap;
+    }
+
+    .action-button span,
+    .fav-toggle span {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      max-width: 120px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .action-button span:empty,
+    .fav-toggle span:empty {
+      display: none;
+    }
+
+    .action-button.active,
+    .fav-toggle.active {
+      border-color: #f2c56b;
+      background: #fff8e5;
+      color: #b87318;
+    }
+
+    .quota-menu {
+      position: relative;
+    }
+
+    .quota-panel {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      z-index: 20;
+      display: none;
+      width: min(520px, calc(100vw - 48px));
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 18px 42px rgba(31, 38, 51, 0.16);
+      padding: 12px;
+    }
+
+    .quota-panel.open {
+      display: block;
+    }
+
+    .quota-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .quota-tab {
+      min-height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcff;
+      color: var(--muted);
+      font-weight: 900;
+    }
+
+    .quota-tab.active {
+      border-color: #9fbbe7;
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+
+    .quota-list {
+      display: grid;
+      gap: 6px;
+      max-height: 360px;
+      overflow: auto;
+    }
+
+    .quota-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcff;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    .quota-row b {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .quota-row small {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .quota-row strong {
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .fund-tile,
+    .holding-tile {
+      display: grid;
+      gap: 10px;
+      align-items: center;
+      min-height: 66px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcff;
+      padding: 12px;
+      text-align: left;
+    }
+
+    .fund-tile {
+      position: relative;
+      grid-template-columns: minmax(0, 1fr) 86px;
+      cursor: pointer;
+      padding-right: 42px;
+    }
+
+    .favorite-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--muted);
+      font-size: 17px;
+      line-height: 1;
+    }
+
+    .favorite-btn.active {
+      border-color: #f2c56b;
+      background: #fff8e5;
+      color: #c88811;
+    }
+
+    .holding-tile {
+      grid-template-columns: minmax(0, 1fr) 74px 78px 92px;
+    }
+
+    .fund-tile:hover {
+      border-color: #9fbbe7;
+      background: #f4f8ff;
+    }
+
+    .fund-name,
+    .holding-name {
+      min-width: 0;
+    }
+
+    .fund-name b,
+    .holding-name b {
+      display: block;
+      font-size: 14px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .fund-name span,
+    .holding-name span {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .holding-weight {
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 900;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .change {
+      min-width: 70px;
+      text-align: right;
+      font-size: 16px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .up {
+      color: var(--red);
+    }
+
+    .down {
+      color: var(--green);
+    }
+
+    .flat {
+      color: var(--muted);
+    }
+
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .detail-bottom-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(360px, 0.9fr);
+      gap: 18px;
+      align-items: start;
+      margin-top: 18px;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      padding: 0 12px;
+      font-weight: 800;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .metric {
+      min-height: 104px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcff;
+      padding: 14px;
+    }
+
+    .metric small {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .metric strong {
+      display: block;
+      margin-top: 10px;
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .metric em {
+      display: block;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      font-style: normal;
+      line-height: 1.4;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 318px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background:
+        linear-gradient(#eef2f8 1px, transparent 1px),
+        linear-gradient(90deg, #eef2f8 1px, transparent 1px),
+        #ffffff;
+      background-size: 100% 63px, 82px 100%;
+      overflow: hidden;
+    }
+
+    .chart-section {
+      margin-top: 16px;
+    }
+
+    .chart-section:first-of-type {
+      margin-top: 0;
+    }
+
+    .chart-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .chart-heading h4 {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.4;
+    }
+
+    .chart-heading small {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-line {
+      width: 22px;
+      height: 3px;
+      border-radius: 2px;
+      background: #1f66d1;
+    }
+
+    .legend-line.estimate {
+      background: #d97706;
+    }
+
+    .history-chart-wrap {
+      height: 360px;
+      background: #ffffff;
+    }
+
+    .detail-switch {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .detail-switch button {
+      min-height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcff;
+      color: var(--muted);
+      font-weight: 900;
+    }
+
+    .detail-switch button.active {
+      border-color: #9fbbe7;
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+
+    .detail-tab-panel {
+      display: none;
+      margin-top: 18px;
+    }
+
+    .detail-tab-panel.active {
+      display: block;
+    }
+
+    .period-tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+
+    .period-tab {
+      min-height: 30px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--muted);
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .period-tab.active {
+      border-color: #9fbbe7;
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .side-stack {
+      display: grid;
+      gap: 18px;
+    }
+
+    .model-info-grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 0.7fr) minmax(0, 1.3fr);
+      gap: 18px;
+      align-items: start;
+      margin-top: 18px;
+    }
+
+    .holding-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .holding-footnote {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: right;
+    }
+
+    .holding-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 74px 78px 92px;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 900;
+      padding: 0 12px;
+    }
+
+    .holding-header span {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .holding-header span:first-child {
+      text-align: left;
+    }
+
+    .formula {
+      display: grid;
+      gap: 12px;
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .nav-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .nav-stat {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcff;
+      padding: 10px 12px;
+      min-height: 72px;
+    }
+
+    .nav-stat small {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .nav-stat strong {
+      display: block;
+      margin-top: 8px;
+      font-size: 18px;
+      line-height: 1.15;
+    }
+
+    .nav-table {
+      display: grid;
+      gap: 6px;
+      max-height: 420px;
+      overflow: auto;
+      padding-right: 2px;
+    }
+
+    .nav-row {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr) 74px;
+      gap: 8px;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcff;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    .nav-row.header {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 900;
+      padding: 0 10px;
+    }
+
+    .nav-row span:nth-child(2),
+    .nav-row span:nth-child(3) {
+      text-align: right;
+    }
+
+    .formula-code {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #f9fbff;
+      padding: 12px;
+      color: #1f3559;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .formula-code strong {
+      color: var(--ink);
+      font-weight: 900;
+    }
+
+    .method-box {
+      display: grid;
+      gap: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #f9fbff;
+      padding: 12px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .method-box b {
+      color: var(--ink);
+    }
+
+    .link-btn {
+      justify-self: start;
+      min-height: 38px;
+      border: 1px solid #b7c9e8;
+      border-radius: 8px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      padding: 0 12px;
+      font-weight: 900;
+    }
+
+    .contribution-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .contribution-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #fbfcff;
+      font-size: 13px;
+    }
+
+    .contribution-row b {
+      display: block;
+      overflow-wrap: anywhere;
+    }
+
+    .contribution-row span {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .drift-box {
+      display: grid;
+      gap: 10px;
+      color: var(--ink);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .drift-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .drift-cell {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fbfcff;
+      padding: 10px 12px;
+      min-height: 72px;
+    }
+
+    .drift-cell small {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .drift-cell strong {
+      display: block;
+      margin-top: 6px;
+      font-size: 18px;
+      line-height: 1.15;
+    }
+
+    .signal-list {
+      display: grid;
+      gap: 6px;
+    }
+
+    .signal-item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #fbfcff;
+    }
+
+    .signal-item span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .weight-note {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .empty {
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      padding: 18px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 14px;
+    }
+
+    @media (max-width: 1180px) {
+      .fund-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .detail-grid,
+      .detail-bottom-grid,
+      .model-info-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .app {
+        padding: 16px;
+      }
+
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .toolbar,
+      .metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .home-actions {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+      }
+
+      .head-tools {
+        justify-items: start;
+      }
+
+      .quota-panel {
+        left: 0;
+        right: auto;
+      }
+
+      .fund-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .toolbar,
+      .metrics,
+      .fund-grid,
+      .nav-stats {
+        grid-template-columns: 1fr;
+      }
+
+      .chart-wrap {
+        height: 260px;
+      }
+
+      .chart-heading {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section id="homePage" class="page active">
+      <header class="topbar">
+        <div class="title">
+          <h1>QDII基金净值模拟跟踪</h1>
+        </div>
+        <div class="status"><span class="pulse"></span><span id="clock">同步中</span></div>
+      </header>
+
+      <section class="panel board" aria-label="实时估值看板">
+        <div class="panel-head board-head">
+          <h3>实时估值看板</h3>
+          <div class="head-tools">
+            <span id="universeStatus">行情每 60 秒刷新</span>
+            <div class="home-actions" aria-label="右上角工具">
+              <div class="quota-menu">
+                <button id="quotaToggle" class="action-button" type="button" aria-expanded="false">
+                  限额选择
+                  <span id="quotaSummary"></span>
+                </button>
+                <div id="quotaPanel" class="quota-panel" aria-label="限额基金列表">
+                  <div class="quota-tabs" id="quotaTabs">
+                    <button class="quota-tab active" type="button" data-quota-currency="CNY">人民币限购</button>
+                    <button class="quota-tab" type="button" data-quota-currency="USD">美元限购</button>
+                  </div>
+                  <div id="quotaList" class="quota-list"></div>
+                </div>
+              </div>
+              <button id="favToggle" class="fav-toggle" type="button" aria-pressed="false">
+                自选基金
+                <span id="favoriteCount">0 只</span>
+              </button>
+              <button id="discoverToggle" class="action-button" type="button" aria-pressed="false">
+                挖掘对比
+                <span id="discoverLead">等待数据</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="field">
+            <label for="search">基金搜索</label>
+            <input id="search" type="search" placeholder="输入基金名称、代码或市场">
+          </div>
+          <div class="field">
+            <label for="category">基金类型</label>
+            <select id="category">
+              <option value="all">全部 QDII</option>
+              <option value="QDII-普通股票">QDII-普通股票</option>
+              <option value="QDII-混合偏股">QDII-混合偏股</option>
+              <option value="QDII-混合灵活">QDII-混合灵活</option>
+              <option value="指数型-海外股票">指数型-海外股票</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sort">排序</label>
+            <select id="sort">
+              <option value="changeDesc">涨幅优先</option>
+              <option value="changeAsc">跌幅优先</option>
+              <option value="nameAsc">名称排序</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="fundGrid" class="fund-grid"></div>
+      </section>
+    </section>
+
+    <section id="detailPage" class="page">
+      <header class="topbar">
+        <div class="title">
+          <button id="backBtn" class="back-btn" type="button">← 返回看板</button>
+          <h2 id="detailTitle" style="margin-top:12px">QDII 基金详情</h2>
+          <p id="detailSub"></p>
+        </div>
+        <div class="status"><span class="pulse"></span><span id="detailClock">同步中</span></div>
+      </header>
+
+      <section class="detail-grid">
+        <div class="panel board">
+          <div class="panel-head">
+            <h3>实时估值看板</h3>
+            <span id="detailRefresh">行情每 60 秒刷新</span>
+          </div>
+
+          <div class="metrics">
+            <div class="metric">
+              <small>昨日公布净值</small>
+              <strong id="lastNav">--</strong>
+              <em>T 日或 T+1 披露值</em>
+            </div>
+            <div class="metric">
+              <small>盘中估算净值</small>
+              <strong id="liveNav">--</strong>
+            </div>
+            <div class="metric">
+              <small>估算涨跌</small>
+              <strong id="change" class="flat">--</strong>
+              <em>相对昨日净值</em>
+            </div>
+            <div class="metric">
+              <small>汇率影响</small>
+              <strong id="fx">--</strong>
+            </div>
+          </div>
+
+          <div class="toolbar" style="grid-template-columns: minmax(220px, 1fr);">
+            <div class="field">
+              <label for="feeDrag">日内费用扣减估算（可选）</label>
+              <input id="feeDrag" type="number" min="0" max="0.05" step="0.001" value="0.003">
+            </div>
+          </div>
+
+          <div class="chart-section">
+            <div class="chart-heading">
+              <h4>基金净值图</h4>
+              <div class="period-tabs" id="periodTabs" aria-label="净值时间段">
+                <button class="period-tab active" type="button" data-period="1m">近1月</button>
+                <button class="period-tab" type="button" data-period="3m">近3月</button>
+                <button class="period-tab" type="button" data-period="6m">近6月</button>
+                <button class="period-tab" type="button" data-period="1y">近一年</button>
+                <button class="period-tab" type="button" data-period="all">成立以来</button>
+              </div>
+            </div>
+            <div class="chart-wrap history-chart-wrap" aria-label="基金净值图">
+              <canvas id="navChart"></canvas>
+            </div>
+            <div class="chart-legend" aria-label="图例">
+              <span class="legend-item"><i class="legend-line"></i>单位净值</span>
+            </div>
+            <div class="detail-switch" id="detailInfoTabs" aria-label="详情信息切换">
+              <button class="active" type="button" data-detail-tab="holdings">持仓实时监测</button>
+              <button type="button" data-detail-tab="history">历史净值</button>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+      <section id="holdingsTabPanel" class="detail-tab-panel active" data-detail-panel="holdings">
+        <section class="panel board">
+          <div class="panel-head">
+            <h3>持仓实时监测</h3>
+            <span>股票/汇率</span>
+          </div>
+          <div class="holding-header">
+            <span>持仓</span>
+            <span>持仓占比</span>
+            <span>股票涨跌</span>
+            <span>含汇率涨跌</span>
+          </div>
+          <div id="holdingGrid" class="holding-grid"></div>
+          <div id="holdingFootnote" class="holding-footnote"></div>
+        </section>
+
+        <section class="model-info-grid">
+          <section class="panel board">
+            <div class="panel-head">
+              <h3>净值估算具体信息</h3>
+            </div>
+            <div class="formula">
+              <button id="formulaBtn" class="link-btn" type="button">估算方法</button>
+            </div>
+          </section>
+
+          <section class="panel board">
+            <div class="panel-head">
+              <h3>调仓漂移模型</h3>
+              <span id="rebalanceStatus">学习中</span>
+            </div>
+            <div id="rebalancePanel" class="drift-box"></div>
+          </section>
+        </section>
+      </section>
+
+      <section id="historyTabPanel" class="detail-tab-panel" data-detail-panel="history">
+        <section class="panel board">
+          <div class="panel-head">
+            <h3>历史净值</h3>
+            <span id="navRangeStatus">近1月</span>
+          </div>
+          <div id="navStats" class="nav-stats"></div>
+          <div id="navTable" class="nav-table"></div>
+        </section>
+      </section>
+
+      <section class="panel board chart-section">
+        <div class="chart-heading">
+          <h4>基金净值日度对比</h4>
+          <small id="historyStatus">准备历史回测</small>
+        </div>
+        <div class="chart-wrap history-chart-wrap" aria-label="基金公布净值与历史回测估值对比图">
+          <canvas id="historyChart"></canvas>
+        </div>
+        <div class="chart-legend" aria-label="图例">
+          <span class="legend-item"><i class="legend-line"></i>基金公布净值</span>
+          <span class="legend-item"><i class="legend-line estimate"></i>历史回测估值</span>
+        </div>
+      </section>
+    </section>
+
+    <section id="formulaPage" class="page">
+      <header class="topbar">
+        <div class="title">
+          <button id="backDetailBtn" class="back-btn" type="button">← 返回详情</button>
+          <h2 id="formulaTitle" style="margin-top:12px">净值估算具体公式</h2>
+          <p id="formulaSub"></p>
+        </div>
+        <div class="status"><span class="pulse"></span><span id="formulaClock">同步中</span></div>
+      </header>
+
+      <section class="panel board">
+        <div class="panel-head">
+          <h3>具体公式</h3>
+        </div>
+        <div class="formula-code" id="fullFormulaCode"></div>
+      </section>
+    </section>
+  </div>
+
+  <script>
+    const TRACKED_FUNDS = [
+      { code: "017436", displayName: "华宝纳斯达克精选" },
+      { code: "006555", displayName: "浦银安盛全球智能科技" },
+      { code: "270023", displayName: "广发全球精选" },
+      { code: "017730", displayName: "嘉实全球产业升级" },
+      { code: "000043", displayName: "嘉实美国成长" },
+      { code: "161128", displayName: "易方达标普信息科技" },
+      { code: "012920", displayName: "易方达全球成长精选" },
+      { code: "006373", displayName: "国富全球科技" },
+      { code: "539002", displayName: "建信新兴市场混合" },
+      { code: "001668", displayName: "汇添富全球移动互联" },
+      { code: "005698", displayName: "华夏全球科技先锋" },
+      { code: "002891", displayName: "华夏移动互联" },
+      { code: "016701", displayName: "银华海外数字经济" },
+      { code: "501226", displayName: "长城全球新能源车" },
+      { code: "017144", displayName: "华宝海外新能源汽车" },
+      { code: "501312", displayName: "华宝海外科技" },
+      { code: "008253", displayName: "华宝致远混合" },
+      { code: "017091", displayName: "景顺长城纳斯达克科技" },
+      { code: "016664", displayName: "天弘全球高端制造" },
+      { code: "000041", displayName: "华夏全球股票" },
+      { code: "000071", displayName: "华夏恒生ETF联接" },
+      { code: "000179", displayName: "广发美国房地产" },
+      { code: "000369", displayName: "广发全球医疗保健" },
+      { code: "000614", displayName: "华安德国DAX" },
+      { code: "000834", displayName: "大成纳斯达克100" },
+      { code: "000934", displayName: "国富大中华精选" },
+      { code: "000988", displayName: "嘉实全球互联网" },
+      { code: "001092", displayName: "广发生物科技" },
+      { code: "001984", displayName: "摩根中国生物医药" },
+      { code: "002230", displayName: "华夏大中华" },
+      { code: "003243", displayName: "摩根中国世纪" },
+      { code: "004877", displayName: "汇添富全球医疗" },
+      { code: "005534", displayName: "华夏新时代" },
+      { code: "005613", displayName: "摩根发达市场REITs" },
+      { code: "005699", displayName: "工银新经济" },
+      { code: "006105", displayName: "宏利印度股票" },
+      { code: "006282", displayName: "摩根欧洲动力策略" },
+      { code: "006308", displayName: "汇添富全球消费" },
+      { code: "006327", displayName: "易方达海外互联网50" },
+      { code: "007280", displayName: "摩根日本精选" },
+      { code: "007455", displayName: "富国蓝筹精选" },
+      { code: "007729", displayName: "招商普盛全球配置" },
+      { code: "008284", displayName: "易方达全球医药" },
+      { code: "008763", displayName: "天弘越南市场" },
+      { code: "009108", displayName: "富国红利精选" },
+      { code: "009225", displayName: "天弘中美互联网" },
+      { code: "010644", displayName: "富国全球健康生活" },
+      { code: "011420", displayName: "广发全球科技" },
+      { code: "011583", displayName: "大成港股精选" },
+      { code: "012060", displayName: "富国全球消费精选" },
+      { code: "012208", displayName: "华夏港股前沿经济" },
+      { code: "012348", displayName: "天弘恒生科技" },
+      { code: "012379", displayName: "创金港股互联网" },
+      { code: "012535", displayName: "万家全球成长" },
+      { code: "012570", displayName: "建信恒生科技" },
+      { code: "012804", displayName: "广发恒生科技" },
+      { code: "013171", displayName: "华夏恒生互联网科技" },
+      { code: "013328", displayName: "嘉实全球价值" },
+      { code: "013402", displayName: "华夏恒生科技" }
+    ];
+
+    const FX_FALLBACK = { USD: 0, HKD: 0, CNY: 0, JPY: 0, KRW: 0, EUR: 0 };
+    const FUND_DISCOVERY_URL = "https://fund.eastmoney.com/js/fundcode_search.js";
+    const FUND_UNIVERSE_MAX = 1500;
+    const FUND_LOAD_CONCURRENCY = 8;
+    const QUOTE_BATCH_SIZE = 48;
+    const FUND_DISCOVERY_KEYWORDS = /QDII|纳斯达克|纳指|标普|恒生|海外|全球|美国|港股|香港|越南|印度|日本|日经|德国|欧洲|法国|英国|大中华|亚洲|REIT|美元|中概|新兴市场|原油|油气|沙特|东南亚|澳洲|巴西/i;
+    const FUND_DISCOVERY_EXCLUDE = /沪港深|港股通/i;
+    const HOLDING_DIRECTION_LOCK_OBSERVATIONS = 3;
+    const HOLDING_DIRECTION_SIGNAL = 0.05;
+    const HOLDING_SHIFT_RATIO_LIMIT = 0.25;
+    const HOLDING_SHIFT_MIN_LIMIT = 0.15;
+    const HOLDING_SHIFT_MAX_LIMIT = 1.5;
+    const ANNUAL_REPORT_MONTH = "12";
+    const ANNUAL_REPORT_LOOKBACK_YEARS = 6;
+    const LATEST_QUARTER_TOPLINE = "10";
+    const REBALANCE_STORAGE_KEY = "qdii_rebalance_models_v3";
+    const HISTORY_KLINE_LIMIT = 500;
+    const HISTORY_LOAD_CONCURRENCY = 8;
+    const HISTORY_FX_CURRENCIES = new Set(["USD", "HKD", "EUR", "JPY", "KRW"]);
+    const FAVORITES_STORAGE_KEY = "qdii_favorite_funds_v1";
+    const NAV_PERIODS = {
+      "1m": { label: "近1月", months: 1 },
+      "3m": { label: "近3月", months: 3 },
+      "6m": { label: "近6月", months: 6 },
+      "1y": { label: "近一年", months: 12 },
+      all: { label: "成立以来", months: null }
+    };
+    const REBALANCE_TRIGGER_DAYS = 3;
+    const REBALANCE_TRIGGER_ERROR = 0.5;
+    const REBALANCE_TARGET_ERROR = 0.2;
+    const REBALANCE_LEARNING_RATE = 0.08;
+    const REBALANCE_STREAK_MULTIPLIER = 1.8;
+    const REBALANCE_MAX_CATEGORY_SHIFT = 8;
+    const REBALANCE_MAX_RESIDUAL = 1.2;
+
+    const state = {
+      selectedId: "017436",
+      navPeriod: "1m",
+      detailInfoTab: "holdings",
+      quotaOpen: false,
+      quotaCurrency: "CNY",
+      showFavoritesOnly: false,
+      discoverMode: false,
+      favorites: loadFavorites(),
+      funds: [],
+      quotes: {},
+      fx: { ...FX_FALLBACK },
+      series: {},
+      navHistory: {},
+      navHistoryLoading: {},
+      historicalBacktests: {},
+      historicalBacktestLoading: {},
+      marketHistory: {},
+      snapshots: {},
+      rebalanceModels: loadRebalanceModels(),
+      loading: true,
+      lastQuoteTime: "",
+      universeTotal: TRACKED_FUNDS.length,
+      discoveredCount: 0
+    };
+
+    const els = {
+      homePage: document.querySelector("#homePage"),
+      detailPage: document.querySelector("#detailPage"),
+      formulaPage: document.querySelector("#formulaPage"),
+      clock: document.querySelector("#clock"),
+      detailClock: document.querySelector("#detailClock"),
+      formulaClock: document.querySelector("#formulaClock"),
+      fundGrid: document.querySelector("#fundGrid"),
+      universeStatus: document.querySelector("#universeStatus"),
+      quotaToggle: document.querySelector("#quotaToggle"),
+      quotaSummary: document.querySelector("#quotaSummary"),
+      quotaPanel: document.querySelector("#quotaPanel"),
+      quotaTabs: document.querySelector("#quotaTabs"),
+      quotaList: document.querySelector("#quotaList"),
+      discoverLead: document.querySelector("#discoverLead"),
+      discoverToggle: document.querySelector("#discoverToggle"),
+      favoriteCount: document.querySelector("#favoriteCount"),
+      search: document.querySelector("#search"),
+      category: document.querySelector("#category"),
+      sort: document.querySelector("#sort"),
+      favToggle: document.querySelector("#favToggle"),
+      backBtn: document.querySelector("#backBtn"),
+      backDetailBtn: document.querySelector("#backDetailBtn"),
+      formulaBtn: document.querySelector("#formulaBtn"),
+      periodTabs: document.querySelector("#periodTabs"),
+      detailInfoTabs: document.querySelector("#detailInfoTabs"),
+      detailTabPanels: document.querySelectorAll("[data-detail-panel]"),
+      detailTitle: document.querySelector("#detailTitle"),
+      detailSub: document.querySelector("#detailSub"),
+      formulaTitle: document.querySelector("#formulaTitle"),
+      formulaSub: document.querySelector("#formulaSub"),
+      feeDrag: document.querySelector("#feeDrag"),
+      lastNav: document.querySelector("#lastNav"),
+      liveNav: document.querySelector("#liveNav"),
+      change: document.querySelector("#change"),
+      fx: document.querySelector("#fx"),
+      navChart: document.querySelector("#navChart"),
+      historyChart: document.querySelector("#historyChart"),
+      historyStatus: document.querySelector("#historyStatus"),
+      navRangeStatus: document.querySelector("#navRangeStatus"),
+      navStats: document.querySelector("#navStats"),
+      navTable: document.querySelector("#navTable"),
+      holdingGrid: document.querySelector("#holdingGrid"),
+      holdingFootnote: document.querySelector("#holdingFootnote"),
+      fullFormulaCode: document.querySelector("#fullFormulaCode"),
+      rebalancePanel: document.querySelector("#rebalancePanel"),
+      rebalanceStatus: document.querySelector("#rebalanceStatus")
+    };
+
+    const navCtx = els.navChart.getContext("2d");
+    const historyCtx = els.historyChart.getContext("2d");
+
+    function percent(value) {
+      const sign = value > 0 ? "+" : "";
+      return `${sign}${value.toFixed(2)}%`;
+    }
+
+    function classFor(value) {
+      if (value > 0.005) return "up";
+      if (value < -0.005) return "down";
+      return "flat";
+    }
+
+    function cleanHtml(value) {
+      const box = document.createElement("div");
+      box.innerHTML = String(value || "");
+      return box.textContent.replace(/\s+/g, " ").trim();
+    }
+
+    function numberFromText(value) {
+      const match = cleanHtml(value).match(/-?\d+(?:\.\d+)?/);
+      return match ? Number(match[0]) : 0;
+    }
+
+    function readTableCells(rowHtml) {
+      return [...String(rowHtml || "").matchAll(/<(?:td|th)\b[^>]*>([\s\S]*?)<\/(?:td|th)>/gi)].map((cell) => cell[1]);
+    }
+
+    function findHeaderIndex(headers, patterns, fallback = -1) {
+      const index = headers.findIndex((header) => patterns.some((pattern) => pattern.test(header)));
+      return index >= 0 ? index : fallback;
+    }
+
+    function loadJsonpWithParam(url, callbackParam = "callback") {
+      const callback = `jsonp_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        const join = url.includes("?") ? "&" : "?";
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error("JSONP timeout"));
+        }, 12000);
+        window[callback] = (data) => {
+          resolve(data);
+          cleanup();
+        };
+        function cleanup() {
+          clearTimeout(timer);
+          delete window[callback];
+          script.remove();
+        }
+        script.onerror = () => {
+          cleanup();
+          reject(new Error("JSONP load failed"));
+        };
+        script.src = `${url}${join}${callbackParam}=${callback}`;
+        document.body.appendChild(script);
+      });
+    }
+
+    function loadJsonp(url) {
+      return loadJsonpWithParam(url, "callback");
+    }
+
+    async function fetchEastmoneyJson(url) {
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) throw new Error("quote http " + res.status);
+        const text = await res.text();
+        const jsonp = text.match(/^\s*[\w$]+\((([\s\S]*))\);?\s*$/);
+        return JSON.parse(jsonp ? jsonp[1] : text);
+      } catch (error) {
+        return loadJsonpWithParam(url, "cb");
+      }
+    }
+
+    function loadClassicScript(url, globalName) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        window[globalName] = undefined;
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error("script timeout"));
+        }, 15000);
+        function cleanup() {
+          clearTimeout(timer);
+          script.remove();
+        }
+        script.onload = () => {
+          const data = window[globalName];
+          cleanup();
+          resolve(data);
+        };
+        script.onerror = () => {
+          cleanup();
+          reject(new Error("script load failed"));
+        };
+        script.src = url + (url.includes("?") ? "&" : "?") + "rt=" + Date.now();
+        document.body.appendChild(script);
+      });
+    }
+
+    function dateKeyFromTimestamp(timestamp) {
+      const date = new Date(Number(timestamp));
+      return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
+    }
+
+    async function ensureFundNavHistory(fundId) {
+      if (!fundId || state.navHistory[fundId] || state.navHistoryLoading[fundId]) return;
+      state.navHistoryLoading[fundId] = true;
+      if (state.selectedId === fundId) {
+        els.historyStatus.textContent = "读取真实净值中";
+        els.navRangeStatus.textContent = "读取净值中";
+      }
+      try {
+        const data = await loadClassicScript(
+          `https://fund.eastmoney.com/pingzhongdata/${fundId}.js?v=${Date.now()}`,
+          "Data_netWorthTrend"
+        );
+        state.navHistory[fundId] = (Array.isArray(data) ? data : [])
+          .map((item) => ({
+            date: dateKeyFromTimestamp(item.x),
+            timestamp: Number(item.x),
+            nav: Number(item.y)
+          }))
+          .filter((item) => item.date && Number.isFinite(item.timestamp) && Number.isFinite(item.nav))
+          .sort((a, b) => a.timestamp - b.timestamp);
+      } catch (error) {
+        state.navHistory[fundId] = [];
+        console.warn("fund nav history load failed", error);
+      } finally {
+        state.navHistoryLoading[fundId] = false;
+        if (state.selectedId === fundId) {
+          resizeCanvas();
+          renderNavHistoryPanel();
+          drawNavChart();
+          drawHistoryChart();
+        }
+        void ensureHistoricalBacktest(fundId);
+      }
+    }
+
+    function reportDateForBacktest(fund) {
+      const validDate = (date) => /^\d{4}-\d{2}-\d{2}$/.test(String(date || ""));
+      const annualDate = validDate(fund?.annualHoldingDate) ? fund.annualHoldingDate : "";
+      const quarterlyDate = validDate(fund?.quarterlyHoldingDate) ? fund.quarterlyHoldingDate : "";
+      const holdingDate = validDate(fund?.holdingDate) ? fund.holdingDate : "";
+      const latestDate = [annualDate, quarterlyDate, holdingDate].filter(Boolean).sort().at(-1) || "";
+      if (!latestDate) return "";
+      const year = Number(latestDate.slice(0, 4));
+      const monthDay = latestDate.slice(5);
+      const annualIsLatest = annualDate === latestDate && (!quarterlyDate || quarterlyDate <= annualDate);
+      if (annualIsLatest) return `${year + 1}-03-31`;
+      if (monthDay === "03-31") return `${year}-04-30`;
+      if (monthDay === "06-30") return `${year}-07-31`;
+      if (monthDay === "09-30") return `${year}-10-31`;
+      if (monthDay === "12-31") return `${year + 1}-01-31`;
+      return latestDate;
+    }
+
+    function parseKlineHistory(klines) {
+      const returns = {};
+      let previousClose = null;
+      (Array.isArray(klines) ? klines : []).forEach((line) => {
+        const fields = String(line || "").split(",");
+        const date = fields[0];
+        const close = Number(fields[2]);
+        const apiChange = Number(fields[8]);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(close)) return;
+        const calculated = Number.isFinite(previousClose) && previousClose !== 0
+          ? (close / previousClose - 1) * 100
+          : apiChange;
+        if (Number.isFinite(calculated)) returns[date] = calculated;
+        previousClose = close;
+      });
+      return returns;
+    }
+
+    function tencentHistorySymbols(holding) {
+      const ticker = normalizeTicker(holding.ticker);
+      const symbols = [];
+      function add(symbol) {
+        if (symbol && !symbols.includes(symbol)) symbols.push(symbol);
+      }
+      secidCandidatesForHolding(holding).forEach((secid) => {
+        const [market, code] = secid.split(".");
+        if (market === "116") add(`hk${String(code || ticker).padStart(5, "0")}`);
+        if (market === "0") add(`sz${code}`);
+        if (market === "1") add(`sh${code}`);
+        if (market === "105") add(`us${code || ticker}.OQ`);
+        if (market === "106") {
+          add(`us${code || ticker}.P`);
+          add(`us${code || ticker}.N`);
+        }
+        if (market === "107") add(`us${code || ticker}.A`);
+      });
+      if (/^\d{1,5}$/.test(ticker)) add(`hk${ticker.padStart(5, "0")}`);
+      if (/^[A-Z][A-Z0-9.-]{0,12}$/.test(ticker)) {
+        ["OQ", "P", "N", "A"].forEach((suffix) => add(`us${ticker}.${suffix}`));
+      }
+      return symbols;
+    }
+
+    async function loadMarketHistory(symbol) {
+      if (!symbol) return {};
+      if (state.marketHistory[symbol]) return state.marketHistory[symbol];
+      try {
+        const url = `https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=${encodeURIComponent(symbol)},day,,,${HISTORY_KLINE_LIMIT},qfq`;
+        const response = await fetch(url, { cache: "no-store" });
+        if (!response.ok) throw new Error(`history http ${response.status}`);
+        const data = await response.json();
+        const row = data?.data?.[symbol] || {};
+        const history = parseKlineHistory(row.qfqday || row.day || []);
+        state.marketHistory[symbol] = history;
+        return history;
+      } catch (error) {
+        state.marketHistory[symbol] = {};
+        return {};
+      }
+    }
+
+    async function loadFxHistory(currency, startDate) {
+      if (!HISTORY_FX_CURRENCIES.has(currency)) return { dates: [], levels: {} };
+      const cacheKey = `FX:${currency}:${startDate}`;
+      if (state.marketHistory[cacheKey]) return state.marketHistory[cacheKey];
+      try {
+        const endDate = new Date().toISOString().slice(0, 10);
+        const url = `https://api.frankfurter.dev/v1/${startDate}..${endDate}?from=${currency}&to=CNY`;
+        const response = await fetch(url, { cache: "no-store" });
+        if (!response.ok) throw new Error(`fx history http ${response.status}`);
+        const data = await response.json();
+        const levels = Object.fromEntries(Object.entries(data?.rates || {}).map(([date, rate]) => [date, Number(rate.CNY)]));
+        const history = {
+          dates: Object.keys(levels).filter((date) => Number.isFinite(levels[date])).sort(),
+          levels
+        };
+        state.marketHistory[cacheKey] = history;
+        return history;
+      } catch (error) {
+        const history = { dates: [], levels: {} };
+        state.marketHistory[cacheKey] = history;
+        return history;
+      }
+    }
+
+    function latestFxLevel(history, date) {
+      if (!history?.dates?.length) return null;
+      let low = 0;
+      let high = history.dates.length - 1;
+      let found = -1;
+      while (low <= high) {
+        const middle = Math.floor((low + high) / 2);
+        if (history.dates[middle] <= date) {
+          found = middle;
+          low = middle + 1;
+        } else {
+          high = middle - 1;
+        }
+      }
+      return found >= 0 ? history.levels[history.dates[found]] : null;
+    }
+
+    function fxReturnBetween(history, fromDate, toDate) {
+      const fromLevel = latestFxLevel(history, fromDate);
+      const toLevel = latestFxLevel(history, toDate);
+      return Number.isFinite(fromLevel) && Number.isFinite(toLevel) && fromLevel !== 0
+        ? (toLevel / fromLevel - 1) * 100
+        : 0;
+    }
+
+    async function mapWithConcurrency(items, concurrency, worker) {
+      const results = new Array(items.length);
+      let cursor = 0;
+      async function run() {
+        while (cursor < items.length) {
+          const index = cursor++;
+          results[index] = await worker(items[index], index);
+        }
+      }
+      const workers = Array.from({ length: Math.min(concurrency, Math.max(1, items.length)) }, run);
+      await Promise.all(workers);
+      return results;
+    }
+
+    async function loadHoldingBacktestHistory(holding) {
+      const candidates = tencentHistorySymbols(holding);
+      for (const symbol of candidates) {
+        const returns = await loadMarketHistory(symbol);
+        if (Object.keys(returns).length > 5) return { symbol, returns };
+      }
+      return { symbol: "", returns: {} };
+    }
+
+    function createBacktestModel() {
+      return {
+        categoryBias: {},
+        residualBias: 0,
+        observations: [],
+        streak: 0,
+        confidence: 0.25,
+        holdingDirectionLocks: {}
+      };
+    }
+
+    function applyBacktestRebalanceModel(fund, holdings, model, navDate) {
+      const categoryBias = mergedCategoryBias(fund, model);
+      const categoryWeights = weightByCategory(holdings);
+      const categoryTargets = {};
+      Object.entries(categoryWeights).forEach(([category, weight]) => {
+        categoryTargets[category] = Math.max(0, weight + (categoryBias[category] || 0));
+      });
+      const baseTotal = sumWeights(holdings) || 1;
+      const targetTotal = Object.values(categoryTargets).reduce((sum, value) => sum + value, 0) || baseTotal;
+      const totalScale = baseTotal / targetTotal;
+      const datedFund = { ...fund, navDate };
+      const rawAdjusted = holdings.map((holding) => {
+        const category = categoryForHolding(holding);
+        const categoryWeight = categoryWeights[category] || 0;
+        const categoryScale = categoryWeight > 0 ? (categoryTargets[category] * totalScale) / categoryWeight : 1;
+        const rawWeight = limitHoldingShift(holding.weight, Math.max(0, holding.weight * categoryScale));
+        const directionLock = applyHoldingDirectionLock(datedFund, model, holding, rawWeight);
+        return {
+          ...holding,
+          category,
+          baseWeight: holding.weight,
+          rawAdjustedWeight: rawWeight,
+          directionLocked: directionLock.locked,
+          lockedWeight: directionLock.weight
+        };
+      });
+      const lockedTotal = rawAdjusted.reduce((sum, holding) => sum + (holding.directionLocked ? holding.lockedWeight : 0), 0);
+      const flexibleTotal = rawAdjusted.reduce((sum, holding) => sum + (holding.directionLocked ? 0 : holding.rawAdjustedWeight), 0);
+      const flexibleScale = flexibleTotal > 0 ? Math.max(0, baseTotal - lockedTotal) / flexibleTotal : 1;
+      return rawAdjusted.map((holding) => ({
+        ...holding,
+        weight: holding.directionLocked ? holding.lockedWeight : holding.rawAdjustedWeight * flexibleScale
+      }));
+    }
+
+    function updateBacktestLearning(model, estimatedReturn, actualReturn, categoryReturns, fromDate, toDate) {
+      const error = actualReturn - estimatedReturn;
+      model.observations.push({ fromNavDate: fromDate, toNavDate: toDate, estimatedReturn, actualReturn, error });
+      Object.entries(model.holdingDirectionLocks || {}).forEach(([key, lock]) => {
+        if ((lock.expiresAfterObservation || 0) <= model.observations.length) delete model.holdingDirectionLocks[key];
+      });
+      const recent = model.observations.slice(-REBALANCE_TRIGGER_DAYS);
+      model.streak = recent.length === REBALANCE_TRIGGER_DAYS
+        && recent.every((item) => Math.abs(item.error) >= REBALANCE_TRIGGER_ERROR)
+        ? REBALANCE_TRIGGER_DAYS
+        : 0;
+      const learningRate = REBALANCE_LEARNING_RATE * (model.streak ? REBALANCE_STREAK_MULTIPLIER : 1);
+      Object.entries(categoryReturns).forEach(([category, categoryReturn]) => {
+        const excessReturn = categoryReturn - estimatedReturn;
+        if (Math.abs(excessReturn) < 0.05) return;
+        model.categoryBias[category] = clamp(
+          (model.categoryBias[category] || 0) + error * excessReturn * learningRate,
+          -REBALANCE_MAX_CATEGORY_SHIFT,
+          REBALANCE_MAX_CATEGORY_SHIFT
+        );
+      });
+      model.residualBias = clamp(
+        (model.residualBias || 0) + error * 0.18,
+        -REBALANCE_MAX_RESIDUAL,
+        REBALANCE_MAX_RESIDUAL
+      );
+    }
+
+    function buildHistoricalBacktest(fund, actualPoints, holdingHistories, fxHistories, startDate) {
+      const model = createBacktestModel();
+      const fee = Number(els.feeDrag.value || 0);
+      const points = [];
+      const totalWeight = sumWeights(fund.holdings) || 1;
+      const coveredWeight = fund.holdings.reduce((sum, holding, index) => {
+        return sum + (Object.keys(holdingHistories[index]?.returns || {}).length ? holding.weight : 0);
+      }, 0);
+
+      for (let index = 1; index < actualPoints.length; index++) {
+        const previous = actualPoints[index - 1];
+        const actual = actualPoints[index];
+        if (actual.date < startDate || previous.date < startDate) continue;
+        const adjustedHoldings = applyBacktestRebalanceModel(fund, fund.holdings, model, previous.date);
+        let estimatedReturn = 0;
+        const calculatedHoldings = adjustedHoldings.map((holding) => {
+          const holdingIndex = fund.holdings.findIndex((item) => holdingKey(item) === holdingKey(holding));
+          const marketPct = holdingHistories[holdingIndex]?.returns?.[actual.date] ?? 0;
+          const currencyHistory = fxHistories[holding.currency] || (holding.currency === "HKD" ? fxHistories.USD : null);
+          const fxPct = holding.currency === "CNY" ? 0 : fxReturnBetween(currencyHistory, previous.date, actual.date);
+          const combinedPct = ((1 + marketPct / 100) * (1 + fxPct / 100) - 1) * 100;
+          estimatedReturn += holding.weight * combinedPct / 100;
+          return { ...holding, combinedPct };
+        });
+        estimatedReturn += model.residualBias || 0;
+        estimatedReturn -= fee;
+        const estimatedNav = previous.nav * (1 + estimatedReturn / 100);
+        const actualReturn = (actual.nav / previous.nav - 1) * 100;
+        const categoryReturns = calculateCategoryReturns(calculatedHoldings);
+        points.push({
+          date: actual.date,
+          timestamp: actual.timestamp,
+          nav: estimatedNav,
+          estimatedReturn,
+          actualReturn
+        });
+        updateBacktestLearning(model, estimatedReturn, actualReturn, categoryReturns, previous.date, actual.date);
+      }
+
+      return {
+        startDate,
+        points,
+        coverage: clamp(coveredWeight / totalWeight, 0, 1),
+        holdingCount: fund.holdings.length,
+        coveredHoldingCount: holdingHistories.filter((item) => Object.keys(item?.returns || {}).length).length,
+        fee
+      };
+    }
+
+    async function ensureHistoricalBacktest(fundId, force = false) {
+      const fund = state.funds.find((item) => item.id === fundId);
+      const actualPoints = state.navHistory[fundId];
+      if (!fund || !fund.holdingsLoaded || !actualPoints?.length || state.historicalBacktestLoading[fundId]) return;
+      const startDate = reportDateForBacktest(fund);
+      if (!startDate || !fund.holdings.length) {
+        state.historicalBacktests[fundId] = { startDate, points: [], unavailable: true };
+        if (state.selectedId === fundId) drawHistoryChart();
+        return;
+      }
+      const fee = Number(els.feeDrag.value || 0);
+      const cached = state.historicalBacktests[fundId];
+      if (!force && cached?.startDate === startDate && cached?.fee === fee) return;
+
+      state.historicalBacktestLoading[fundId] = true;
+      if (state.selectedId === fundId) {
+        els.historyStatus.textContent = `读取 ${fund.holdings.length} 只持仓历史行情中`;
+        drawHistoryChart();
+      }
+      try {
+        const holdingHistories = await mapWithConcurrency(
+          fund.holdings,
+          HISTORY_LOAD_CONCURRENCY,
+          loadHoldingBacktestHistory
+        );
+        const currencies = [...new Set(fund.holdings.map((holding) => holding.currency).filter((currency) => HISTORY_FX_CURRENCIES.has(currency)))];
+        const fxRows = await mapWithConcurrency(currencies, HISTORY_LOAD_CONCURRENCY, async (currency) => ({
+          currency,
+          returns: await loadFxHistory(currency, startDate)
+        }));
+        const fxHistories = Object.fromEntries(fxRows.map((item) => [item.currency, item.returns]));
+        state.historicalBacktests[fundId] = buildHistoricalBacktest(
+          fund,
+          actualPoints,
+          holdingHistories,
+          fxHistories,
+          startDate
+        );
+      } catch (error) {
+        state.historicalBacktests[fundId] = { startDate, points: [], error: true, fee };
+        console.warn("historical backtest failed", error);
+      } finally {
+        state.historicalBacktestLoading[fundId] = false;
+        if (state.selectedId === fundId) {
+          resizeCanvas();
+          drawHistoryChart();
+        }
+      }
+    }
+
+    function annualReportYears() {
+      const latestYear = new Date().getFullYear() - 1;
+      return Array.from({ length: ANNUAL_REPORT_LOOKBACK_YEARS }, (_, index) => latestYear - index);
+    }
+
+    let holdingArchiveQueue = Promise.resolve();
+
+    function loadEastmoneyHoldingArchive(code, options = {}) {
+      const run = () => {
+        const { year = "", month = "", topline = "" } = options;
+        return new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          window.apidata = undefined;
+          const timer = setTimeout(() => {
+            cleanup();
+            reject(new Error("holding timeout"));
+          }, 10000);
+          function cleanup() {
+            clearTimeout(timer);
+            script.remove();
+          }
+          script.onload = () => {
+            const data = window.apidata;
+            window.apidata = undefined;
+            cleanup();
+            resolve(parseHoldings(data?.content || ""));
+          };
+          script.onerror = () => {
+            cleanup();
+            reject(new Error("holding load failed"));
+          };
+          script.src = `https://fundf10.eastmoney.com/FundArchivesDatas.aspx?type=jjcc&code=${code}&topline=${topline}&year=${year}&month=${month}&rt=${Math.random()}`;
+          document.body.appendChild(script);
+        });
+      };
+      holdingArchiveQueue = holdingArchiveQueue.catch(() => {}).then(run);
+      return holdingArchiveQueue;
+    }
+
+    async function loadEastmoneyHoldings(code) {
+      let lastError = null;
+      for (const year of annualReportYears()) {
+        try {
+          const data = await loadEastmoneyHoldingArchive(code, { year, month: ANNUAL_REPORT_MONTH });
+          if (data.holdings.length) return data;
+          lastError = new Error(`annual holdings empty: ${year}`);
+        } catch (error) {
+          lastError = error;
+        }
+      }
+      return { date: "", holdings: [], loadError: lastError?.message || "annual holdings load failed" };
+    }
+
+    async function loadLatestQuarterlyHoldings(code) {
+      try {
+        const data = await loadEastmoneyHoldingArchive(code, { topline: LATEST_QUARTER_TOPLINE });
+        return data.holdings.length ? data : { date: "", holdings: [] };
+      } catch (error) {
+        return { date: "", holdings: [] };
+      }
+    }
+
+    function normalizeSecid(value) {
+      const match = String(value || "").trim().match(/^(\d{1,3})\.([A-Z0-9][A-Z0-9.-]*)$/i);
+      return match ? match[1] + "." + match[2].toUpperCase() : "";
+    }
+
+    function normalizeTicker(value) {
+      return cleanHtml(value)
+        .trim()
+        .toUpperCase()
+        .replace(/^(HK|US|SZ|SH)[:：]/, "")
+        .replace(/\s+/g, "")
+        .replace(/\.(US|O|N|NASDAQ|NYSE|AMEX|PK)$/i, "");
+    }
+
+    function extractTickerText(codeCell) {
+      const linkText = String(codeCell || "").match(/<a\b[^>]*>([\s\S]*?)<\/a>/i)?.[1];
+      const text = cleanHtml(linkText || codeCell);
+      const code = text.match(/(?:HK|US|SZ|SH)?[:：]?[A-Z]{1,7}(?:[.-][A-Z])?|(?:HK)?\d{1,6}(?:\.HK)?/i)?.[0] || text;
+      return normalizeTicker(code);
+    }
+
+    function hkSecid(code) {
+      const match = String(code || "").match(/(\d{1,5})/);
+      return match ? "116." + match[1].padStart(5, "0") : "";
+    }
+
+    function aShareSecid(code) {
+      const value = String(code || "").match(/\d{6}/)?.[0] || "";
+      if (!value) return "";
+      if (/^(5|6|9|688|689)/.test(value)) return "1." + value;
+      return "0." + value;
+    }
+
+    function inferSecidFromTicker(ticker, name = "") {
+      const raw = normalizeTicker(ticker);
+      const text = String(name || "");
+      if (!raw) return "";
+      if (/\.HK$/i.test(raw)) return hkSecid(raw);
+      if (/^\d{1,5}$/.test(raw) && (raw.length === 5 || /港|恒生|腾讯|阿里|美团|小米|快手|哔哩|京东|网易|百度|携程|理想|小鹏|蔚来|宁德时代/.test(text))) return hkSecid(raw);
+      if (/^\d{6}$/.test(raw)) return aShareSecid(raw);
+      if (/^(HSI|HSTECH|NDX|SPX|DJI|IXIC|N225|GDAXI|SENSEX)$/i.test(raw)) return "100." + raw;
+      if (/^[A-Z][A-Z0-9.-]{0,9}$/.test(raw)) return "105." + raw;
+      return "";
+    }
+
+    function extractSecidFromCell(codeCell, ticker, name) {
+      const raw = String(codeCell || "");
+      const unify = normalizeSecid(raw.match(/unify\/r\/([^'"\s>]+)/i)?.[1]);
+      if (unify) return unify;
+      const hk = raw.match(/quote\.eastmoney\.com\/hk\/(\d{1,5})/i)?.[1];
+      if (hk) return hkSecid(hk);
+      const cn = raw.match(/quote\.eastmoney\.com\/(?:sh|sz)(\d{6})/i)?.[1];
+      if (cn) return aShareSecid(cn);
+      const us = raw.match(/quote\.eastmoney\.com\/(?:us|gb)\/([A-Z0-9.-]+)\.html/i)?.[1];
+      return inferSecidFromTicker(us || ticker, name);
+    }
+
+    function addQuoteCandidate(list, secid) {
+      const normalized = normalizeSecid(secid);
+      if (normalized && !list.includes(normalized)) list.push(normalized);
+    }
+
+    function secidCandidatesForHolding(holding) {
+      const list = [];
+      addQuoteCandidate(list, holding.secid);
+      const ticker = normalizeTicker(holding.ticker || "");
+      const inferred = inferSecidFromTicker(ticker, holding.name || "");
+      addQuoteCandidate(list, inferred);
+      const indexTicker = ticker.replace(/^\^/, "");
+      if (/^(HSI|HSTECH|NDX|SPX|DJI|IXIC|N225|GDAXI|SENSEX)$/i.test(indexTicker)) addQuoteCandidate(list, "100." + indexTicker);
+      if (/^[A-Z][A-Z0-9.-]{0,9}$/.test(ticker) && !/\.HK$/i.test(ticker)) {
+        ["105", "106", "107"].forEach((market) => addQuoteCandidate(list, market + "." + ticker));
+      }
+      return list;
+    }
+
+    function inferCurrency(secid, ticker, name) {
+      const market = String(secid || "").split(".")[0];
+      const text = `${ticker || ""} ${name || ""}`;
+      if (market === "116" || /\.HK\b/i.test(text) || (/^\d{5}$/.test(normalizeTicker(ticker)) && /港|恒生|腾讯|阿里|美团|小米|快手|京东|网易|百度|携程/.test(text))) return "HKD";
+      if (market === "0" || market === "1") return "CNY";
+      if (market === "105" || market === "106" || market === "107") return "USD";
+      if (/JP|日本|铠侠|N225/i.test(text)) return "JPY";
+      if (/三星|海力士|韩国/i.test(text)) return "KRW";
+      if (/欧洲|德国|DAX|GDAXI/i.test(text)) return "EUR";
+      return "USD";
+    }
+    function parseHoldings(content) {
+      const date = content.match(/截止至：<font class='px12'>([^<]+)/)?.[1] || "";
+      const tables = [...String(content || "").matchAll(/<table\b[\s\S]*?<\/table>/gi)].map((match) => match[0]);
+      for (const table of tables) {
+        const headerRow = table.match(/<thead[\s\S]*?<tr\b[^>]*>([\s\S]*?)<\/tr>[\s\S]*?<\/thead>/i)?.[1]
+          || table.match(/<tr\b[^>]*>([\s\S]*?)<\/tr>/i)?.[1]
+          || "";
+        const headers = readTableCells(headerRow).map(cleanHtml);
+        const codeIndex = findHeaderIndex(headers, [/股票代码/, /证券代码/, /^代码$/], 1);
+        const nameIndex = findHeaderIndex(headers, [/股票名称/, /证券名称/, /^名称$/], 2);
+        const weightIndex = findHeaderIndex(headers, [/持仓占比/, /占.*净值.*比例/, /占基金.*比例/, /占.*资产净值/]);
+        if (weightIndex < 0 || codeIndex < 0 || nameIndex < 0) continue;
+
+        const body = table.match(/<tbody\b[^>]*>([\s\S]*?)<\/tbody>/i)?.[1] || table;
+        const rows = [...body.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map((match) => match[1]);
+        const holdings = rows.map((row) => {
+          const cells = readTableCells(row);
+          const codeCell = cells[codeIndex] || "";
+          const nameCell = cells[nameIndex] || "";
+          const weightCell = cells[weightIndex] || "";
+          const ticker = extractTickerText(codeCell);
+          const name = cleanHtml(nameCell);
+          const secid = extractSecidFromCell(codeCell, ticker, name);
+          const weight = numberFromText(weightCell);
+          return {
+            secid,
+            ticker,
+            name,
+            weight,
+            currency: inferCurrency(secid, ticker, name)
+          };
+        }).filter((holding) => holding.name && holding.weight > 0);
+
+        if (holdings.length) return { date, holdings };
+      }
+
+      return { date, holdings: [] };
+    }
+
+
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function sumWeights(holdings) {
+      return holdings.reduce((total, holding) => total + Number(holding.weight || 0), 0);
+    }
+
+    function holdingKey(holding) {
+      return String(holding.secid || holding.ticker || holding.name || "").trim().toUpperCase();
+    }
+
+    function normalizeDisclosureDate(value) {
+      const match = String(value || "").match(/(\d{4})[-年./](\d{1,2})[-月./](\d{1,2})/);
+      return match ? Number(match[1]) * 10000 + Number(match[2]) * 100 + Number(match[3]) : 0;
+    }
+
+    function isNewerDisclosure(candidate, base) {
+      const candidateDate = normalizeDisclosureDate(candidate);
+      const baseDate = normalizeDisclosureDate(base);
+      return candidateDate && (!baseDate || candidateDate > baseDate);
+    }
+
+    function categoryForHolding(holding) {
+      const text = String((holding.ticker || "") + " " + (holding.name || "")).toLowerCase();
+      if (/nvda|英伟达|nvidia|amd|avgo|博通|tsm|台积电|asml|amat|lrcx|klac|mu|美光|半导体|芯片|晶圆|设备|光刻|cohr|mpwr|onto|ter|aeis|smh|soxx/.test(text)) return "AI/半导体";
+      if (/msft|微软|aapl|苹果|goog|googl|谷歌|meta|amazon|amzn|adbe|oracle|orcl|salesforce|crm|qqq|xlk|ndx|nasdaq|纳斯达克|标普信息|信息科技|软件|云|平台/.test(text)) return "美股大型科技";
+      if (/tesla|tsla|nio|rivn|li auto|xpev|小鹏|蔚来|理想|汽车|新能源|电动车|宁德时代|driv/.test(text)) return "新能源车";
+      if (/netflix|nflx|disney|spotify|uber|booking|消费|零售|传媒|互联网/.test(text)) return "互联网消费";
+      if (/tencent|腾讯|alibaba|阿里|meituan|美团|jd|京东|bilibili|哔哩|快手|小米|hk|hsi|hstech|恒生|港股|香港|02800|03033|03067/.test(text)) return "港股互联网";
+      if (/lly|礼来|novo|诺和|abbv|merck|mrk|jnj|xlv|ibb|医药|医疗|生物|制药|health|biotech/.test(text)) return "医药健康";
+      if (/reit|realty|vnq|房地产|地产|物业/.test(text)) return "REITs/地产";
+      if (/japan|日本|tokyo|sony|索尼|toyota|丰田|ewj|n225/.test(text)) return "日本资产";
+      if (/india|印度|越南|vietnam|inda|vnm|sensex/.test(text)) return "新兴市场";
+      return "其他资产";
+    }
+
+    function weightByCategory(holdings) {
+      return holdings.reduce((map, holding) => {
+        const category = categoryForHolding(holding);
+        map[category] = (map[category] || 0) + Number(holding.weight || 0);
+        return map;
+      }, {});
+    }
+
+    function normalizedCategoryWeights(holdings) {
+      const total = sumWeights(holdings) || 1;
+      const weights = weightByCategory(holdings);
+      Object.keys(weights).forEach((key) => {
+        weights[key] = weights[key] / total;
+      });
+      return weights;
+    }
+
+    function buildStyleSignals(annualHoldings, quarterlyHoldings, hasQuarterlyAnchor) {
+      if (!hasQuarterlyAnchor) {
+        return {
+          bias: {},
+          items: ["暂无更新季报前十大持仓，先按年报完整持仓建立基线"],
+          confidence: 0.25
+        };
+      }
+      const annualStyle = normalizedCategoryWeights(annualHoldings);
+      const quarterlyStyle = normalizedCategoryWeights(quarterlyHoldings);
+      const categories = [...new Set([...Object.keys(annualStyle), ...Object.keys(quarterlyStyle)])];
+      const ranked = categories.map((category) => {
+        const delta = (quarterlyStyle[category] || 0) - (annualStyle[category] || 0);
+        return { category, delta, bias: clamp(delta * 6, -3, 3) };
+      }).filter((item) => Math.abs(item.delta) >= 0.035).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+      const bias = {};
+      ranked.forEach((item) => {
+        bias[item.category] = item.bias;
+      });
+      const items = ranked.slice(0, 4).map((item) => {
+        const direction = item.delta > 0 ? "上升" : "下降";
+        return "季报前十大显示 " + item.category + " 风格权重" + direction + " " + Math.abs(item.delta * 100).toFixed(1) + " 个百分点";
+      });
+      return {
+        bias,
+        items: items.length ? items : ["季报前十大与年报风格差异不大，调仓先保持轻量"],
+        confidence: clamp(0.45 + ranked.length * 0.08, 0.45, 0.78)
+      };
+    }
+
+    function blendAnnualAndQuarterlyHoldings(annualData, quarterlyData) {
+      const annualHoldings = annualData.holdings || [];
+      const quarterlyHoldings = quarterlyData.holdings || [];
+      const hasQuarterlyAnchor = quarterlyHoldings.length > 0 && isNewerDisclosure(quarterlyData.date, annualData.date);
+      if (!hasQuarterlyAnchor) {
+        const styleSignals = buildStyleSignals(annualHoldings, quarterlyHoldings, false);
+        return {
+          date: annualData.date,
+          holdings: annualHoldings.map((holding) => ({ ...holding, baseWeight: holding.weight, source: "年报" })),
+          annualDate: annualData.date,
+          quarterlyDate: quarterlyData.date,
+          styleSignals,
+          anchorNote: "未发现更新季报前十大，使用年报全持仓"
+        };
+      }
+
+      const quarterlyKeys = new Set(quarterlyHoldings.map(holdingKey));
+      const restAnnual = annualHoldings.filter((holding) => !quarterlyKeys.has(holdingKey(holding)));
+      const annualTotal = sumWeights(annualHoldings);
+      const quarterlyTotal = sumWeights(quarterlyHoldings);
+      const restAnnualTotal = sumWeights(restAnnual);
+      const targetRestTotal = Math.max(0, annualTotal - quarterlyTotal);
+      const restScale = restAnnualTotal > 0 ? targetRestTotal / restAnnualTotal : 0;
+      const annualMap = new Map(annualHoldings.map((holding) => [holdingKey(holding), holding]));
+      const anchored = quarterlyHoldings.map((holding) => ({
+        ...holding,
+        baseWeight: holding.weight,
+        annualWeight: annualMap.get(holdingKey(holding))?.weight ?? 0,
+        source: "季报前十大"
+      }));
+      const rescaledRest = restAnnual.map((holding) => ({
+        ...holding,
+        baseWeight: holding.weight * restScale,
+        annualWeight: holding.weight,
+        weight: holding.weight * restScale,
+        source: "年报剩余缩放"
+      })).filter((holding) => holding.weight > 0.01);
+      const styleSignals = buildStyleSignals(annualHoldings, quarterlyHoldings, true);
+      return {
+        date: quarterlyData.date || annualData.date,
+        holdings: [...anchored, ...rescaledRest],
+        annualDate: annualData.date,
+        quarterlyDate: quarterlyData.date,
+        styleSignals,
+        anchorNote: "用最新季报前十大锚定，年报剩余持仓按 " + (restScale * 100).toFixed(1) + "% 缩放"
+      };
+    }
+
+    function loadRebalanceModels() {
+      try {
+        return JSON.parse(localStorage.getItem(REBALANCE_STORAGE_KEY) || "{}");
+      } catch (error) {
+        return {};
+      }
+    }
+
+    function saveRebalanceModels() {
+      try {
+        localStorage.setItem(REBALANCE_STORAGE_KEY, JSON.stringify(state.rebalanceModels));
+      } catch (error) {
+      }
+    }
+
+    function loadFavorites() {
+      try {
+        const values = JSON.parse(localStorage.getItem(FAVORITES_STORAGE_KEY) || "[]");
+        return Array.isArray(values) ? values.filter((code) => /^\d{6}$/.test(String(code))) : [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function saveFavorites() {
+      try {
+        localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(state.favorites));
+      } catch (error) {
+      }
+    }
+
+    function isFavorite(fundId) {
+      return state.favorites.includes(fundId);
+    }
+
+    function toggleFavorite(fundId) {
+      if (!fundId) return;
+      if (isFavorite(fundId)) {
+        state.favorites = state.favorites.filter((code) => code !== fundId);
+      } else {
+        state.favorites = [...state.favorites, fundId];
+      }
+      saveFavorites();
+      renderHome();
+    }
+
+    function fundCurrencyBucket(fund) {
+      const text = `${fund.displayName || ""} ${fund.fullName || ""} ${fund.type || ""}`;
+      return /美元|USD|美钞|美汇/i.test(text) ? "USD" : "CNY";
+    }
+
+    function buyableLabel(value) {
+      return String(value || "") === "1" ? "可申购" : "限购/暂停";
+    }
+
+    function discoverScore(snapshot) {
+      const buyBonus = String(snapshot.fund.isBuy || "") === "1" ? 0.18 : -0.22;
+      const confidence = Number(snapshot.model?.confidence || 0.25);
+      const coverageHint = snapshot.holdings?.length ? 0.08 : -0.08;
+      return snapshot.totalReturn + confidence * 0.35 + buyBonus + coverageHint;
+    }
+
+    function quotaLabel(currency) {
+      return currency === "USD" ? "美元限购" : "人民币限购";
+    }
+
+    function quotaFunds(currency) {
+      return (state.funds || [])
+        .filter((fund) => fundCurrencyBucket(fund) === currency)
+        .filter((fund) => String(fund.isBuy || "") !== "1")
+        .sort((a, b) => a.displayName.localeCompare(b.displayName, "zh-CN"));
+    }
+
+    function renderQuotaPanel() {
+      const limitedFunds = quotaFunds(state.quotaCurrency);
+      els.quotaPanel.classList.toggle("open", state.quotaOpen);
+      els.quotaToggle.classList.toggle("active", state.quotaOpen);
+      els.quotaToggle.setAttribute("aria-expanded", String(state.quotaOpen));
+      els.quotaSummary.textContent = state.quotaOpen
+        ? `${quotaLabel(state.quotaCurrency)} ${limitedFunds.length} 只`
+        : "";
+      els.quotaTabs.querySelectorAll("[data-quota-currency]").forEach((button) => {
+        button.classList.toggle("active", button.dataset.quotaCurrency === state.quotaCurrency);
+      });
+
+      if (!state.quotaOpen) {
+        els.quotaList.innerHTML = "";
+        return;
+      }
+      if (state.loading && !state.funds.length) {
+        els.quotaList.innerHTML = '<div class="empty">正在读取基金限额状态...</div>';
+        return;
+      }
+      els.quotaList.innerHTML = limitedFunds.length ? limitedFunds.map((fund) => `
+        <div class="quota-row">
+          <span>
+            <b>${fund.displayName}</b>
+            <small>${fund.code} · ${fund.type || "QDII"}${fund.minPurchase ? " · " + fund.minPurchase + "元起" : ""}</small>
+          </span>
+          <strong>${buyableLabel(fund.isBuy)}</strong>
+        </div>
+      `).join("") : '<div class="empty">当前未识别限购基金</div>';
+    }
+
+    function updateHomeBrief(list) {
+      renderQuotaPanel();
+      els.favoriteCount.textContent = `${state.favorites.length} 只`;
+      els.favToggle.classList.toggle("active", state.showFavoritesOnly);
+      els.favToggle.setAttribute("aria-pressed", String(state.showFavoritesOnly));
+      els.discoverToggle.classList.toggle("active", state.discoverMode);
+      els.discoverToggle.setAttribute("aria-pressed", String(state.discoverMode));
+
+      const candidate = [...list].sort((a, b) => discoverScore(b) - discoverScore(a))[0];
+      if (candidate) {
+        els.discoverLead.textContent = `${candidate.fund.displayName} ${percent(candidate.totalReturn)}`;
+      } else {
+        els.discoverLead.textContent = "等待数据";
+      }
+    }
+
+    function getRebalanceModel(fundId) {
+      state.rebalanceModels[fundId] = state.rebalanceModels[fundId] || {
+        categoryBias: {},
+        residualBias: 0,
+        observations: [],
+        streak: 0,
+        confidence: 0.25,
+        holdingDirectionLocks: {},
+        pending: null
+      };
+      const model = state.rebalanceModels[fundId];
+      model.holdingDirectionLocks = model.holdingDirectionLocks || {};
+      return model;
+    }
+
+    function reconcileFundObservation(fund) {
+      const model = getRebalanceModel(fund.id);
+      const pending = model.pending;
+      if (!pending || !pending.navDate || pending.navDate === fund.navDate || !pending.baseNav || !fund.lastNav) return;
+      const alreadyRecorded = (model.observations || []).some((item) => item.toNavDate === fund.navDate && item.fromNavDate === pending.navDate);
+      if (alreadyRecorded) return;
+      const actualReturn = (fund.lastNav / pending.baseNav - 1) * 100;
+      const error = actualReturn - pending.estimatedReturn;
+      const observations = [...(model.observations || []), {
+        fromNavDate: pending.navDate,
+        toNavDate: fund.navDate,
+        estimatedReturn: pending.estimatedReturn,
+        actualReturn,
+        error,
+        recordedAt: new Date().toISOString()
+      }].slice(-20);
+      model.observations = observations;
+      Object.entries(model.holdingDirectionLocks || {}).forEach(([key, lock]) => {
+        if ((lock.expiresAfterObservation || 0) <= observations.length) delete model.holdingDirectionLocks[key];
+      });
+      const recent = observations.slice(-REBALANCE_TRIGGER_DAYS);
+      model.streak = recent.length === REBALANCE_TRIGGER_DAYS && recent.every((item) => Math.abs(item.error) >= REBALANCE_TRIGGER_ERROR) ? REBALANCE_TRIGGER_DAYS : 0;
+      const learningRate = REBALANCE_LEARNING_RATE * (model.streak ? REBALANCE_STREAK_MULTIPLIER : 1);
+      const categoryReturns = pending.categoryReturns || {};
+      const averageReturn = pending.estimatedReturn || 0;
+      Object.keys(categoryReturns).forEach((category) => {
+        const excessReturn = categoryReturns[category] - averageReturn;
+        if (Math.abs(excessReturn) < 0.05) return;
+        const nextBias = (model.categoryBias[category] || 0) + error * excessReturn * learningRate;
+        model.categoryBias[category] = clamp(nextBias, -REBALANCE_MAX_CATEGORY_SHIFT, REBALANCE_MAX_CATEGORY_SHIFT);
+      });
+      model.residualBias = clamp((model.residualBias || 0) + error * 0.18, -REBALANCE_MAX_RESIDUAL, REBALANCE_MAX_RESIDUAL);
+      const recentFive = observations.slice(-5);
+      const meanAbsError = recentFive.reduce((sum, item) => sum + Math.abs(item.error), 0) / recentFive.length;
+      model.confidence = clamp(1 - meanAbsError / 1.5, 0.15, 0.9);
+      model.pending = null;
+      saveRebalanceModels();
+    }
+
+    function mergedCategoryBias(fund, model) {
+      const bias = { ...(fund.styleSignals?.bias || {}) };
+      Object.entries(model.categoryBias || {}).forEach(([category, value]) => {
+        bias[category] = (bias[category] || 0) + value;
+      });
+      return bias;
+    }
+
+    function holdingDirectionLabel(direction) {
+      return direction > 0 ? "近期上调，短期不反向下调" : "近期下调，短期不反向上调";
+    }
+
+    function limitHoldingShift(baseWeight, proposedWeight) {
+      const maxShift = clamp(
+        baseWeight * HOLDING_SHIFT_RATIO_LIMIT,
+        HOLDING_SHIFT_MIN_LIMIT,
+        HOLDING_SHIFT_MAX_LIMIT
+      );
+      return clamp(proposedWeight, Math.max(0, baseWeight - maxShift), baseWeight + maxShift);
+    }
+
+    function applyHoldingDirectionLock(fund, model, holding, rawWeight) {
+      const key = holdingKey(holding);
+      const observationCount = (model.observations || []).length;
+      let lock = model.holdingDirectionLocks[key];
+      if (lock && (lock.expiresAfterObservation || 0) <= observationCount) {
+        delete model.holdingDirectionLocks[key];
+        lock = null;
+      }
+
+      const delta = rawWeight - holding.weight;
+      if (!lock && Math.abs(delta) >= HOLDING_DIRECTION_SIGNAL) {
+        lock = {
+          direction: delta > 0 ? 1 : -1,
+          lockedWeight: rawWeight,
+          startedNavDate: fund.navDate || "",
+          expiresAfterObservation: observationCount + HOLDING_DIRECTION_LOCK_OBSERVATIONS
+        };
+        model.holdingDirectionLocks[key] = lock;
+      }
+
+      if (!lock) return { weight: rawWeight, locked: false, constrained: false, note: "" };
+
+      let weight = rawWeight;
+      let constrained = false;
+      if (lock.direction > 0 && rawWeight < lock.lockedWeight) {
+        weight = lock.lockedWeight;
+        constrained = true;
+      } else if (lock.direction < 0 && rawWeight > lock.lockedWeight) {
+        weight = lock.lockedWeight;
+        constrained = true;
+      } else if (lock.direction > 0) {
+        lock.lockedWeight = Math.max(lock.lockedWeight, rawWeight);
+      } else {
+        lock.lockedWeight = Math.min(lock.lockedWeight, rawWeight);
+      }
+
+      const remaining = Math.max(1, lock.expiresAfterObservation - observationCount);
+      return {
+        weight,
+        locked: true,
+        constrained,
+        note: `${holdingDirectionLabel(lock.direction)}（剩余 ${remaining} 次净值验证）`
+      };
+    }
+
+    function applyRebalanceModel(fund, holdings) {
+      const model = getRebalanceModel(fund.id);
+      const categoryBias = mergedCategoryBias(fund, model);
+      const categoryWeights = weightByCategory(holdings);
+      const categoryTargets = {};
+      Object.entries(categoryWeights).forEach(([category, weight]) => {
+        categoryTargets[category] = Math.max(0, weight + (categoryBias[category] || 0));
+      });
+      const baseTotal = sumWeights(holdings) || 1;
+      const targetTotal = Object.values(categoryTargets).reduce((sum, value) => sum + value, 0) || baseTotal;
+      const totalScale = baseTotal / targetTotal;
+      const rawAdjusted = holdings.map((holding) => {
+        const category = categoryForHolding(holding);
+        const categoryWeight = categoryWeights[category] || 0;
+        const categoryScale = categoryWeight > 0 ? (categoryTargets[category] * totalScale) / categoryWeight : 1;
+        const rawWeight = limitHoldingShift(holding.weight, Math.max(0, holding.weight * categoryScale));
+        const directionLock = applyHoldingDirectionLock(fund, model, holding, rawWeight);
+        return {
+          ...holding,
+          category,
+          baseWeight: holding.weight,
+          rawAdjustedWeight: rawWeight,
+          directionLocked: directionLock.locked,
+          directionConstrained: directionLock.constrained,
+          directionNote: directionLock.note,
+          lockedWeight: directionLock.weight
+        };
+      });
+      const lockedTotal = rawAdjusted.reduce((sum, holding) => sum + (holding.directionLocked ? holding.lockedWeight : 0), 0);
+      const flexibleTotal = rawAdjusted.reduce((sum, holding) => sum + (holding.directionLocked ? 0 : holding.rawAdjustedWeight), 0);
+      const flexibleScale = flexibleTotal > 0 ? Math.max(0, baseTotal - lockedTotal) / flexibleTotal : 1;
+      const adjusted = rawAdjusted.map((holding) => {
+        const adjustedWeight = holding.directionLocked
+          ? holding.lockedWeight
+          : holding.rawAdjustedWeight * flexibleScale;
+        const { rawAdjustedWeight, lockedWeight, ...rest } = holding;
+        return {
+          ...rest,
+          weight: adjustedWeight,
+          modelWeightDelta: adjustedWeight - holding.baseWeight
+        };
+      });
+      return { holdings: adjusted, model, categoryBias };
+    }
+    function calculateCategoryReturns(holdings) {
+      const buckets = {};
+      holdings.forEach((holding) => {
+        const category = holding.category || categoryForHolding(holding);
+        buckets[category] = buckets[category] || { weightedReturn: 0, weight: 0 };
+        buckets[category].weightedReturn += holding.combinedPct * holding.weight;
+        buckets[category].weight += holding.weight;
+      });
+      return Object.fromEntries(Object.entries(buckets).map(([category, bucket]) => [
+        category,
+        bucket.weight ? bucket.weightedReturn / bucket.weight : 0
+      ]));
+    }
+
+    function recordPendingEstimate(fund, snapshot) {
+      if (!fund.lastNav || !fund.navDate) return;
+      const model = getRebalanceModel(fund.id);
+      model.pending = {
+        navDate: fund.navDate,
+        baseNav: fund.lastNav,
+        estimatedReturn: snapshot.totalReturn,
+        categoryReturns: snapshot.categoryReturns,
+        recordedAt: new Date().toISOString()
+      };
+    }
+
+    function trackingSummary(model) {
+      const observations = model.observations || [];
+      if (!observations.length) return { label: "等待净值校准", meanError: null, lastError: null };
+      const recent = observations.slice(-3);
+      const meanError = recent.reduce((sum, item) => sum + Math.abs(item.error), 0) / recent.length;
+      const lastError = observations[observations.length - 1].error;
+      const label = model.streak ? "三日偏差触发" : meanError <= REBALANCE_TARGET_ERROR ? "误差良好" : "继续学习";
+      return { label, meanError, lastError };
+    }
+
+    function makeProxyHolding(ticker, name, weight, secid = "", currency = "USD") {
+      const normalizedSecid = normalizeSecid(secid) || inferSecidFromTicker(ticker, name);
+      return {
+        secid: normalizedSecid,
+        ticker: normalizeTicker(ticker),
+        name,
+        weight,
+        currency: currency || inferCurrency(normalizedSecid, ticker, name),
+        source: "市场代理",
+        isProxy: true
+      };
+    }
+
+    function proxyHoldingsForFund(item, fullName = "") {
+      const text = `${item.displayName || ""} ${fullName || ""}`;
+      if (/恒生科技|港股互联网|香港科技|港股前沿/i.test(text)) {
+        return [
+          makeProxyHolding("03033", "恒生科技ETF代理", 70, "116.03033", "HKD"),
+          makeProxyHolding("00700", "腾讯控股", 12, "116.00700", "HKD"),
+          makeProxyHolding("09988", "阿里巴巴-W", 10, "116.09988", "HKD"),
+          makeProxyHolding("03690", "美团-W", 8, "116.03690", "HKD")
+        ];
+      }
+      if (/恒生|港股|香港|大中华|中国世纪|中国生物医药/i.test(text)) {
+        return [
+          makeProxyHolding("02800", "盈富基金/恒生代理", 68, "116.02800", "HKD"),
+          makeProxyHolding("00700", "腾讯控股", 14, "116.00700", "HKD"),
+          makeProxyHolding("09988", "阿里巴巴-W", 10, "116.09988", "HKD"),
+          makeProxyHolding("03690", "美团-W", 8, "116.03690", "HKD")
+        ];
+      }
+      if (/纳斯达克|NASDAQ|纳指|标普信息|信息科技/i.test(text)) {
+        return [
+          makeProxyHolding("NVDA", "英伟达", 12, "105.NVDA", "USD"),
+          makeProxyHolding("QQQ", "纳斯达克100ETF代理", 64, "105.QQQ", "USD"),
+          makeProxyHolding("XLK", "标普信息科技ETF代理", 24, "106.XLK", "USD")
+        ];
+      }
+      if (/智能科技|全球科技|数字经济|移动互联|互联网|科技先锋|海外科技/i.test(text)) {
+        return [
+          makeProxyHolding("NVDA", "英伟达", 14, "105.NVDA", "USD"),
+          makeProxyHolding("QQQ", "纳斯达克100ETF代理", 48, "105.QQQ", "USD"),
+          makeProxyHolding("XLK", "标普信息科技ETF代理", 38, "106.XLK", "USD")
+        ];
+      }
+      if (/新能源|汽车|电动车/i.test(text)) {
+        return [
+          makeProxyHolding("TSLA", "特斯拉", 35, "105.TSLA", "USD"),
+          makeProxyHolding("DRIV", "全球自动驾驶与电动车ETF代理", 45, "105.DRIV", "USD"),
+          makeProxyHolding("NIO", "蔚来", 20, "106.NIO", "USD")
+        ];
+      }
+      if (/医药|医疗|健康|生物|制药/i.test(text)) {
+        return [
+          makeProxyHolding("XLV", "医疗保健ETF代理", 62, "106.XLV", "USD"),
+          makeProxyHolding("IBB", "生物科技ETF代理", 38, "105.IBB", "USD")
+        ];
+      }
+      if (/REIT|房地产|地产/i.test(text)) return [makeProxyHolding("VNQ", "美国REITs ETF代理", 100, "106.VNQ", "USD")];
+      if (/印度/i.test(text)) return [makeProxyHolding("INDA", "印度市场ETF代理", 100, "106.INDA", "USD")];
+      if (/越南/i.test(text)) return [makeProxyHolding("VNM", "越南市场ETF代理", 100, "106.VNM", "USD")];
+      if (/日本/i.test(text)) return [makeProxyHolding("EWJ", "日本市场ETF代理", 100, "106.EWJ", "USD")];
+      if (/德国|DAX/i.test(text)) return [makeProxyHolding("EWG", "德国市场ETF代理", 100, "106.EWG", "USD")];
+      if (/欧洲/i.test(text)) return [makeProxyHolding("VGK", "欧洲市场ETF代理", 100, "106.VGK", "USD")];
+      if (/标普|S&P|美国/i.test(text)) return [makeProxyHolding("SPY", "标普500ETF代理", 100, "106.SPY", "USD")];
+      if (/全球|海外/i.test(text)) {
+        return [
+          makeProxyHolding("VT", "全球股票ETF代理", 55, "106.VT", "USD"),
+          makeProxyHolding("QQQ", "纳斯达克100ETF代理", 30, "105.QQQ", "USD"),
+          makeProxyHolding("NVDA", "英伟达", 15, "105.NVDA", "USD")
+        ];
+      }
+      return [];
+    }
+
+    function applyProxyHoldingsIfNeeded(fundInfo, item) {
+      if (fundInfo.holdings?.length) return fundInfo;
+      const proxyHoldings = proxyHoldingsForFund(item, fundInfo.fullName);
+      if (!proxyHoldings.length) return fundInfo;
+      fundInfo.holdings = proxyHoldings;
+      fundInfo.holdingDate = fundInfo.holdingDate || "指数/ETF代理";
+      fundInfo.annualHoldingDate = fundInfo.annualHoldingDate || "--";
+      fundInfo.quarterlyHoldingDate = fundInfo.quarterlyHoldingDate || "--";
+      fundInfo.styleSignals = {
+        bias: {},
+        items: ["未读取到完整披露持仓，临时使用指数/ETF代理跟踪，等持仓接口恢复后自动切回披露持仓"],
+        confidence: 0.18
+      };
+      fundInfo.anchorNote = "未读取到完整披露持仓，使用指数/ETF代理";
+      return fundInfo;
+    }
+
+    function normalizeFundCandidate(item) {
+      const code = String(item.code || item.CODE || "").match(/\d{6}/)?.[0] || "";
+      if (!code) return null;
+      return {
+        code,
+        displayName: item.displayName || item.NAME || item.name || code,
+        type: item.type || item.FTYPE || "QDII"
+      };
+    }
+
+    function mergeFundCandidates(...lists) {
+      const map = new Map();
+      lists.flat().forEach((item) => {
+        const fund = normalizeFundCandidate(item || {});
+        if (fund && !map.has(fund.code)) map.set(fund.code, fund);
+      });
+      return [...map.values()];
+    }
+
+    function isLikelyQdiiFundRow(row) {
+      const code = String(row?.[0] || "");
+      const name = String(row?.[2] || "");
+      const type = String(row?.[3] || "");
+      const text = `${name} ${type}`;
+      if (!/^\d{6}$/.test(code)) return false;
+      if (/QDII/i.test(type)) return true;
+      return FUND_DISCOVERY_KEYWORDS.test(text) && !FUND_DISCOVERY_EXCLUDE.test(text);
+    }
+
+    async function discoverQdiiFunds() {
+      try {
+        const rows = await loadClassicScript(FUND_DISCOVERY_URL, "r");
+        if (!Array.isArray(rows)) return [];
+        return rows.filter(isLikelyQdiiFundRow).map((row) => ({
+          code: row[0],
+          displayName: row[2],
+          type: row[3] || "QDII"
+        }));
+      } catch (error) {
+        console.warn("QDII universe discovery failed", error);
+        return [];
+      }
+    }
+
+    async function buildFundUniverse() {
+      const discovered = await discoverQdiiFunds();
+      state.discoveredCount = discovered.length;
+      const universe = mergeFundCandidates(TRACKED_FUNDS, discovered).slice(0, FUND_UNIVERSE_MAX);
+      state.universeTotal = universe.length;
+      return universe;
+    }
+
+    function updateUniverseStatus(loaded = state.funds.length, total = state.universeTotal) {
+      if (!els.universeStatus) return;
+      const suffix = state.discoveredCount ? `，接口补齐${state.discoveredCount}只候选` : "";
+      els.universeStatus.textContent = state.loading
+        ? `已读取 ${loaded}/${total} 只基金${suffix}`
+        : `共 ${loaded} 只基金，行情每 60 秒刷新${suffix}`;
+    }
+
+    async function loadFundsInBatches(items) {
+      const loaded = [];
+      let cursor = 0;
+      let lastRendered = 0;
+      async function worker() {
+        while (cursor < items.length) {
+          const item = items[cursor++];
+          const fund = await loadFundMeta(item);
+          loaded.push(fund);
+          state.funds = loaded.slice();
+          updateSnapshots();
+          if (loaded.length - lastRendered >= 2 || loaded.length === items.length) {
+            renderHome();
+            updateUniverseStatus(loaded.length, items.length);
+            lastRendered = loaded.length;
+          }
+        }
+      }
+      const workers = Array.from({ length: Math.min(FUND_LOAD_CONCURRENCY, Math.max(1, items.length)) }, worker);
+      await Promise.all(workers);
+      return loaded;
+    }
+
+    function shouldEagerLoadHoldings(item) {
+      return item.code === state.selectedId;
+    }
+
+    async function loadFundMeta(item) {
+      try {
+        const url = `https://fundsuggest.eastmoney.com/FundSearch/api/FundSearchAPI.ashx?m=1&key=${item.code}`;
+        const data = await loadJsonp(url);
+        const row = (data.Datas || []).find((fund) => fund.CODE === item.code);
+        if (!row) throw new Error("fund metadata not found");
+        const base = row?.FundBaseInfo || {};
+        const eagerHoldings = shouldEagerLoadHoldings(item);
+        const holdingData = eagerHoldings ? await loadEastmoneyHoldings(item.code) : { date: "", holdings: [] };
+        const quarterlyData = eagerHoldings ? await loadLatestQuarterlyHoldings(item.code) : { date: "", holdings: [] };
+        const blended = blendAnnualAndQuarterlyHoldings(holdingData, quarterlyData);
+        const fundInfo = {
+          id: item.code,
+          code: item.code,
+          displayName: item.displayName,
+          fullName: row?.NAME || item.displayName,
+          type: base.FTYPE || item.type || "QDII",
+          isBuy: base.ISBUY || "",
+          minPurchase: Number(base.MINSG || 0),
+          lastNav: Number(base.DWJZ || 0),
+          navDate: base.FSRQ || "",
+          holdingDate: blended.date,
+          annualHoldingDate: blended.annualDate,
+          quarterlyHoldingDate: blended.quarterlyDate,
+          holdings: blended.holdings,
+          holdingsLoaded: eagerHoldings,
+          holdingsLoading: false,
+          styleSignals: blended.styleSignals,
+          anchorNote: blended.anchorNote,
+          loadError: ""
+        };
+        applyProxyHoldingsIfNeeded(fundInfo, item);
+        reconcileFundObservation(fundInfo);
+        return fundInfo;
+      } catch (error) {
+        const fallbackInfo = {
+          id: item.code,
+          code: item.code,
+          displayName: item.displayName,
+          fullName: item.displayName,
+          type: item.type || "QDII",
+          isBuy: "",
+          minPurchase: 0,
+          lastNav: 0,
+          navDate: "",
+          holdingDate: "",
+          annualHoldingDate: "",
+          quarterlyHoldingDate: "",
+          holdings: [],
+          holdingsLoaded: false,
+          holdingsLoading: false,
+          styleSignals: { bias: {}, items: ["资料读取失败，无法生成调仓信号"], confidence: 0.1 },
+          anchorNote: "资料读取失败",
+          loadError: "资料读取失败"
+        };
+        return applyProxyHoldingsIfNeeded(fallbackInfo, item);
+      }
+    }
+
+    async function hydrateFundHoldings(fundId) {
+      const fund = state.funds.find((item) => item.id === fundId);
+      if (!fund || fund.holdingsLoaded || fund.holdingsLoading) return;
+      fund.holdingsLoading = true;
+      fund.anchorNote = "正在读取真实年报/季报持仓，当前暂用市场代理";
+      renderDetail();
+      try {
+        const annualData = await loadEastmoneyHoldings(fund.code);
+        const quarterlyData = await loadLatestQuarterlyHoldings(fund.code);
+        const blended = blendAnnualAndQuarterlyHoldings(annualData, quarterlyData);
+        if (blended.holdings.length) {
+          fund.holdingDate = blended.date;
+          fund.annualHoldingDate = blended.annualDate;
+          fund.quarterlyHoldingDate = blended.quarterlyDate;
+          fund.holdings = blended.holdings;
+          fund.styleSignals = blended.styleSignals;
+          fund.anchorNote = blended.anchorNote;
+          fund.loadError = "";
+        } else {
+          fund.anchorNote = "披露持仓接口暂未返回数据，继续使用指数/ETF代理";
+        }
+      } catch (error) {
+        fund.anchorNote = "披露持仓接口读取失败，继续使用指数/ETF代理";
+      } finally {
+        fund.holdingsLoaded = true;
+        fund.holdingsLoading = false;
+        delete state.historicalBacktests[fundId];
+        updateSnapshots();
+        await refreshQuotes();
+        if (state.selectedId === fundId) renderDetail();
+        void ensureHistoricalBacktest(fundId, true);
+      }
+    }
+
+    async function refreshQuotes() {
+      const secids = [...new Set(state.funds.flatMap((fund) => fund.holdings.flatMap(secidCandidatesForHolding)).filter(Boolean))];
+      const batches = [];
+      for (let i = 0; i < secids.length; i += QUOTE_BATCH_SIZE) batches.push(secids.slice(i, i + QUOTE_BATCH_SIZE));
+      const quotes = {};
+      await Promise.all(batches.map(async (batch) => {
+        try {
+          const url = `https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&secids=${batch.join(",")}&fields=f12,f13,f14,f2,f3`;
+          const data = await fetchEastmoneyJson(url);
+          (data.data?.diff || []).forEach((row) => {
+            const ticker = String(row.f12 || "").toUpperCase();
+            const market = row.f13 != null && row.f13 !== "-" ? String(row.f13) : (batch.find((item) => item.endsWith(`.${ticker}`)) || "").split(".")[0];
+            const secid = normalizeSecid(market + "." + ticker);
+            const price = Number(row.f2);
+            const change = Number(row.f3);
+            if (!secid || !Number.isFinite(price) || !Number.isFinite(change)) return;
+            quotes[secid] = {
+              ticker,
+              name: row.f14 || ticker,
+              price,
+              change
+            };
+          });
+        } catch (error) {
+          console.warn("quote batch failed", error);
+        }
+      }));
+      state.quotes = quotes;
+      await refreshFx();
+      state.lastQuoteTime = new Date().toLocaleTimeString("zh-CN", { hour12: false });
+      updateSnapshots();
+      renderHome();
+      updateUniverseStatus();
+      if (els.detailPage.classList.contains("active")) renderDetail();
+      if (els.formulaPage.classList.contains("active")) renderFormula();
+    }
+
+    async function refreshFx() {
+      try {
+        const pairs = "133.USDCNH,133.HKDCNH,133.EURCNY,133.JPYCNY,133.KRWCNY";
+        const data = await fetchEastmoneyJson(`https://push2.eastmoney.com/api/qt/ulist.np/get?fltt=2&secids=${pairs}&fields=f12,f13,f14,f2,f3`);
+        const changes = {};
+        (data.data?.diff || []).forEach((row) => {
+          const key = String(row.f12 || "").toUpperCase();
+          const change = Number(row.f3);
+          if (Number.isFinite(change)) changes[key] = change;
+        });
+        state.fx.USD = changes.USDCNH ?? 0;
+        state.fx.HKD = changes.HKDCNH ?? state.fx.USD;
+        state.fx.EUR = changes.EURCNY ?? 0;
+        state.fx.JPY = changes.JPYCNY ?? 0;
+        state.fx.KRW = changes.KRWCNY ?? 0;
+        state.fx.CNY = 0;
+      } catch (error) {
+        state.fx = { ...FX_FALLBACK };
+      }
+    }
+
+    function quoteFor(holding) {
+      const candidates = secidCandidatesForHolding(holding);
+      for (const secid of candidates) {
+        if (state.quotes[secid]) return state.quotes[secid];
+      }
+      return null;
+    }
+
+    function calculateFund(fund) {
+      const fee = Number(els.feeDrag.value || 0);
+      const rebalance = applyRebalanceModel(fund, fund.holdings);
+      let totalReturn = 0;
+      let baseTotalReturn = 0;
+      let fxContribution = 0;
+      const holdings = rebalance.holdings.map((holding) => {
+        const quote = quoteFor(holding);
+        const marketPct = quote ? quote.change : 0;
+        const fxPct = state.fx[holding.currency] ?? 0;
+        const combinedPct = ((1 + marketPct / 100) * (1 + fxPct / 100) - 1) * 100;
+        const contributionPct = holding.weight * combinedPct / 100;
+        const baseContributionPct = holding.baseWeight * combinedPct / 100;
+        const fxOnlyPct = holding.weight * fxPct / 100;
+        totalReturn += contributionPct;
+        baseTotalReturn += baseContributionPct;
+        fxContribution += fxOnlyPct;
+        return {
+          ...holding,
+          quoteName: quote?.name || "",
+          price: quote?.price ?? "--",
+          marketPct,
+          fxPct,
+          combinedPct,
+          contributionPct,
+          baseContributionPct,
+          fxOnlyPct,
+          quoteStatus: quote ? "ok" : "missing"
+        };
+      });
+      totalReturn += rebalance.model.residualBias || 0;
+      totalReturn -= fee;
+      baseTotalReturn -= fee;
+      const categoryReturns = calculateCategoryReturns(holdings);
+      const rebalanceAdjustment = totalReturn - baseTotalReturn;
+      const liveNav = fund.lastNav * (1 + totalReturn / 100);
+      return {
+        fund,
+        fee,
+        holdings,
+        model: rebalance.model,
+        categoryBias: rebalance.categoryBias,
+        categoryReturns,
+        baseTotalReturn,
+        rebalanceAdjustment,
+        totalReturn,
+        fxContribution,
+        liveNav
+      };
+    }
+
+    function updateSnapshots() {
+      state.funds.forEach((fund) => {
+        const snapshot = calculateFund(fund);
+        state.snapshots[fund.id] = snapshot;
+        recordPendingEstimate(fund, snapshot);
+        state.series[fund.id] = state.series[fund.id] || [];
+        state.series[fund.id].push({ nav: snapshot.liveNav });
+        if (state.series[fund.id].length > 42) state.series[fund.id].shift();
+      });
+      saveRebalanceModels();
+    }
+
+    function renderHome() {
+      const keyword = els.search.value.trim().toLowerCase();
+      const category = els.category.value;
+      const sort = els.sort.value;
+      let list = state.funds.map((fund) => state.snapshots[fund.id]).filter(Boolean);
+
+      if (state.loading && !list.length) {
+        updateHomeBrief([]);
+        els.fundGrid.innerHTML = '<div class="empty">正在读取真实基金资料和持仓...</div>';
+        return;
+      }
+
+      if (state.showFavoritesOnly) {
+        list = list.filter((item) => isFavorite(item.fund.id));
+      }
+      if (category !== "all") {
+        list = list.filter((item) => item.fund.type === category);
+      }
+      if (keyword) {
+        list = list.filter((item) => {
+          const text = `${item.fund.displayName} ${item.fund.fullName} ${item.fund.code} ${item.fund.type}`.toLowerCase();
+          return text.includes(keyword);
+        });
+      }
+      list.sort((a, b) => {
+        if (state.discoverMode) return discoverScore(b) - discoverScore(a);
+        if (sort === "changeAsc") return a.totalReturn - b.totalReturn;
+        if (sort === "nameAsc") return a.fund.displayName.localeCompare(b.fund.displayName, "zh-CN");
+        return b.totalReturn - a.totalReturn;
+      });
+      updateHomeBrief(list);
+
+      if (!list.length) {
+        els.fundGrid.innerHTML = state.showFavoritesOnly
+          ? '<div class="empty">自选列表为空，点击基金右上角星标加入</div>'
+          : '<div class="empty">没有匹配的基金</div>';
+        return;
+      }
+
+      els.fundGrid.innerHTML = list.map((item) => `
+        <div class="fund-tile" role="button" tabindex="0" data-id="${item.fund.id}">
+          <button class="favorite-btn ${isFavorite(item.fund.id) ? "active" : ""}" type="button" data-fav-id="${item.fund.id}" aria-label="自选">${isFavorite(item.fund.id) ? "★" : "☆"}</button>
+          <span class="fund-name">
+            <b>${item.fund.displayName}</b>
+            <span>${item.fund.code} · ${buyableLabel(item.fund.isBuy)}${item.fund.minPurchase ? " · " + item.fund.minPurchase + "元起" : ""}</span>
+          </span>
+          <span class="change ${classFor(item.totalReturn)}">${percent(item.totalReturn)}</span>
+        </div>
+      `).join("");
+
+      els.fundGrid.querySelectorAll("[data-fav-id]").forEach((button) => {
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          toggleFavorite(button.dataset.favId);
+        });
+      });
+      els.fundGrid.querySelectorAll("[data-id]").forEach((tile) => {
+        tile.addEventListener("click", () => openDetail(tile.dataset.id));
+        tile.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openDetail(tile.dataset.id);
+          }
+        });
+      });
+    }
+
+    function renderDetail() {
+      const snapshot = state.snapshots[state.selectedId];
+      if (!snapshot) return;
+      const { fund, holdings, totalReturn, fxContribution, liveNav, fee, baseTotalReturn, rebalanceAdjustment, model } = snapshot;
+
+      renderDetailInfoTabs();
+      els.detailTitle.textContent = fund.displayName;
+      els.detailSub.textContent = fund.code;
+      els.lastNav.textContent = fund.lastNav.toFixed(4);
+      els.liveNav.textContent = liveNav.toFixed(4);
+      els.change.textContent = percent(totalReturn);
+      els.change.className = classFor(totalReturn);
+      els.fx.textContent = percent(fxContribution);
+      els.fx.className = classFor(fxContribution);
+
+      els.holdingGrid.innerHTML = holdings.length ? holdings.map((holding) => `
+        <div class="holding-tile">
+          <span class="holding-name">
+            <b>${holding.name}</b>
+            <span>${holding.ticker || "无代码"} · ${holding.currency}${holding.isProxy ? " · 代理" : ""}${holding.quoteStatus === "missing" ? " · 未取到行情" : ""}</span>
+          </span>
+          <span class="holding-weight">${weightLabel(holding)}</span>
+          <span class="change ${classFor(holding.marketPct)}">${percent(holding.marketPct)}</span>
+          <span class="change ${classFor(holding.combinedPct)}">${percent(holding.combinedPct)}</span>
+        </div>
+      `).join("") : '<div class="empty">暂未读取到持仓明细</div>';
+      const totalHoldingWeight = holdings.reduce((sum, holding) => sum + Number(holding.weight || 0), 0);
+      els.holdingFootnote.textContent = holdings.length
+        ? `共 ${holdings.length} 只股票，占比 ${totalHoldingWeight.toFixed(2)}%`
+        : "";
+
+      renderRebalancePanel(snapshot);
+      renderNavHistoryPanel();
+      drawNavChart();
+      drawHistoryChart();
+    }
+
+    function renderDetailInfoTabs() {
+      els.detailInfoTabs.querySelectorAll("[data-detail-tab]").forEach((button) => {
+        button.classList.toggle("active", button.dataset.detailTab === state.detailInfoTab);
+      });
+      els.detailTabPanels.forEach((panel) => {
+        panel.classList.toggle("active", panel.dataset.detailPanel === state.detailInfoTab);
+      });
+    }
+
+    function weightLabel(holding) {
+      if (Math.abs(holding.modelWeightDelta || 0) < 0.05) return holding.weight.toFixed(2) + "%";
+      return '<span class="weight-note">' + holding.baseWeight.toFixed(2) + '→</span>' + holding.weight.toFixed(2) + "%";
+    }
+
+    function renderRebalancePanel(snapshot) {
+      const fund = snapshot.fund;
+      const model = snapshot.model;
+      const summary = trackingSummary(model);
+      els.rebalanceStatus.textContent = summary.label;
+      const observations = model.observations || [];
+      const activeDirectionLocks = Object.values(model.holdingDirectionLocks || {})
+        .filter((lock) => (lock.expiresAfterObservation || 0) > observations.length).length;
+      const signals = (fund.styleSignals?.items || []).map((item) =>
+        '<div class="signal-item"><span>' + item + '</span><strong>披露信号</strong></div>'
+      ).join("");
+      const learned = Object.entries(snapshot.categoryBias || {})
+        .filter((entry) => Math.abs(entry[1]) >= 0.05)
+        .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
+        .slice(0, 5)
+        .map((entry) => '<div class="signal-item"><span>' + entry[0] + '</span><strong class="' + classFor(entry[1]) + '">' + (entry[1] > 0 ? '+' : '') + entry[1].toFixed(2) + 'pct</strong></div>')
+        .join("");
+      els.rebalancePanel.innerHTML =
+        '<div class="drift-grid">' +
+          '<div class="drift-cell"><small>基线估算</small><strong class="' + classFor(snapshot.baseTotalReturn) + '">' + percent(snapshot.baseTotalReturn) + '</strong></div>' +
+          '<div class="drift-cell"><small>调仓修正</small><strong class="' + classFor(snapshot.rebalanceAdjustment) + '">' + percent(snapshot.rebalanceAdjustment) + '</strong></div>' +
+          '<div class="drift-cell"><small>Advance估算</small><strong class="' + classFor(snapshot.totalReturn) + '">' + percent(snapshot.totalReturn) + '</strong></div>' +
+        '</div>' +
+        '<div class="drift-grid">' +
+          '<div class="drift-cell"><small>最近误差</small><strong class="' + classFor(summary.lastError || 0) + '">' + (summary.lastError == null ? '--' : percent(summary.lastError)) + '</strong></div>' +
+          '<div class="drift-cell"><small>三日均误差</small><strong>' + (summary.meanError == null ? '--' : summary.meanError.toFixed(2) + '%') + '</strong></div>' +
+          '<div class="drift-cell"><small>学习强度</small><strong>' + (model.streak ? '加速' : '常规') + '</strong></div>' +
+        '</div>' +
+        '<div class="method-box"><b>持仓锚定：</b>' + (fund.anchorNote || '使用披露持仓') + '<br>' +
+          '<b>披露日期：</b>年报 ' + (fund.annualHoldingDate || '--') + '；季报 ' + (fund.quarterlyHoldingDate || '--') + '<br>' +
+          '<b>个股方向惯性：</b>' + activeDirectionLocks + ' 只股票处于短期方向锁定；单次权重修正限制在基线权重 25% 且不超过 1.5 个百分点。<br>' +
+          '<b>校准记录：</b>' + observations.length + ' 条；目标误差 ±' + REBALANCE_TARGET_ERROR.toFixed(1) + '%，连续 ' + REBALANCE_TRIGGER_DAYS + ' 天超过 ±' + REBALANCE_TRIGGER_ERROR.toFixed(1) + '% 时判定调仓幅度较大。</div>' +
+        '<div class="signal-list">' + (signals || '') + (learned || '<div class="empty">等待发布净值形成学习样本</div>') + '</div>';
+    }
+
+    function renderFormula() {
+      const snapshot = state.snapshots[state.selectedId];
+      if (!snapshot) return;
+      const { fund } = snapshot;
+      els.formulaTitle.textContent = `${fund.displayName} 净值估算具体公式`;
+      els.formulaSub.textContent = fund.code;
+      els.fullFormulaCode.innerHTML =
+`单项持仓贡献=
+调仓后估计持仓占比×[(1+对应市场涨跌)×(1+对应币种汇率涨跌)-1]
+
+基线=
+<strong>最新年报完整持仓+最新季报前十大持仓锚定，年报剩余持仓按总披露权益仓位缩放</strong>；若披露持仓接口为空，临时使用指数/ETF代理，待接口恢复后自动切回披露持仓
+
+调仓漂移修正=
+披露风格信号修正+发布净值误差在线学习修正
+
+个股短期方向惯性=
+任一股票被模型上调或下调后，锁定最近方向3次净值验证；近期上调，短期不反向下调；近期下调，短期不反向上调。锁定期内可沿原方向继续调整，单次个股权重修正限制在基线权重的25%，且最多1.5个百分点
+
+在线学习规则=
+若下一次发布净值与上一估算偏差连续3天超过<strong>±0.5%</strong>，提升学习强度；<strong>把近三日误差压到±0.2%附近</strong>。单类风格权重修正设上限，避免单日过拟合。
+
+基金估算涨跌=
+Σ单项持仓贡献+调仓残差修正-日内费用估算
+
+盘中估算净值=
+昨日公布净值×(1+基金估算涨跌)
+
+请注意：不会把调仓当成确定事实，而是把年报、季报前十大、基金风格和发布净值误差作为可迭代假设。持仓行情涨跌来自东方财富行情接口，并增加多市场代码补全、JSONP兜底和指数/ETF代理；USD、HKD等币种汇率分别读取，缺失时再退回保守估算。`;
+    }
+
+    function resizeSingleCanvas(canvas, context) {
+      const ratio = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      canvas.width = Math.floor(rect.width * ratio);
+      canvas.height = Math.floor(rect.height * ratio);
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    }
+
+    function resizeCanvas() {
+      resizeSingleCanvas(els.navChart, navCtx);
+      resizeSingleCanvas(els.historyChart, historyCtx);
+    }
+
+    function renderPeriodTabs() {
+      els.periodTabs.querySelectorAll("[data-period]").forEach((button) => {
+        button.classList.toggle("active", button.dataset.period === state.navPeriod);
+      });
+    }
+
+    function shiftMonths(timestamp, months) {
+      const date = new Date(timestamp);
+      date.setMonth(date.getMonth() - months);
+      return date.getTime();
+    }
+
+    function navPointsForPeriod(periodKey = state.navPeriod) {
+      const allPoints = state.navHistory[state.selectedId] || [];
+      const config = NAV_PERIODS[periodKey] || NAV_PERIODS["1m"];
+      if (!allPoints.length || !config.months) return allPoints;
+      const start = shiftMonths(allPoints[allPoints.length - 1].timestamp, config.months);
+      return allPoints.filter((point) => point.timestamp >= start);
+    }
+
+    function navDailyRows(points) {
+      const rows = [];
+      for (let index = 1; index < points.length; index++) {
+        const previous = points[index - 1];
+        const current = points[index];
+        if (!previous.nav || !current.nav) continue;
+        const change = (current.nav / previous.nav - 1) * 100;
+        if (!Number.isFinite(change)) continue;
+        rows.push({ ...current, change });
+      }
+      return rows;
+    }
+
+    function navDetailRows(allPoints, selectedPoints) {
+      if (selectedPoints.length < 2) return [];
+      const first = selectedPoints[0];
+      const last = selectedPoints[selectedPoints.length - 1];
+      let rows = navDailyRows(allPoints).filter((row) => (
+        row.timestamp >= first.timestamp && row.timestamp <= last.timestamp
+      ));
+      const config = NAV_PERIODS[state.navPeriod] || NAV_PERIODS["1m"];
+      if (!config.months || config.months > 3) {
+        const threeMonthStart = shiftMonths(last.timestamp, 3);
+        rows = rows.filter((row) => row.timestamp >= threeMonthStart);
+      }
+      return rows;
+    }
+
+    function calculateNavStats(points) {
+      if (points.length < 2) return null;
+      const first = points[0];
+      const last = points[points.length - 1];
+      const totalReturn = (last.nav / first.nav - 1) * 100;
+      let peak = first.nav;
+      let maxDrawdown = 0;
+      points.forEach((point) => {
+        peak = Math.max(peak, point.nav);
+        const drawdown = (point.nav / peak - 1) * 100;
+        maxDrawdown = Math.min(maxDrawdown, drawdown);
+      });
+      const returns = navDailyRows(points).map((row) => row.change / 100);
+      const mean = returns.length ? returns.reduce((sum, item) => sum + item, 0) / returns.length : 0;
+      const variance = returns.length > 1
+        ? returns.reduce((sum, item) => sum + Math.pow(item - mean, 2), 0) / (returns.length - 1)
+        : 0;
+      const deviation = Math.sqrt(variance);
+      const sharpe = deviation > 0 ? Math.sqrt(252) * mean / deviation : null;
+      return { totalReturn, maxDrawdown, sharpe };
+    }
+
+    function navAxisDateLabel(date) {
+      if (["6m", "1y", "all"].includes(state.navPeriod)) return date.slice(0, 7);
+      return date.slice(5);
+    }
+
+    function renderNavHistoryPanel() {
+      renderPeriodTabs();
+      const allPoints = state.navHistory[state.selectedId] || [];
+      const config = NAV_PERIODS[state.navPeriod] || NAV_PERIODS["1m"];
+      if (state.navHistoryLoading[state.selectedId]) {
+        els.navRangeStatus.textContent = `${config.label} · 读取中`;
+        els.navStats.innerHTML = "";
+        els.navTable.innerHTML = "";
+        return;
+      }
+      const selectedPoints = navPointsForPeriod();
+      if (selectedPoints.length < 2) {
+        els.navRangeStatus.textContent = config.label;
+        els.navStats.innerHTML = "";
+        els.navTable.innerHTML = "";
+        return;
+      }
+
+      const first = selectedPoints[0];
+      const last = selectedPoints[selectedPoints.length - 1];
+      const stats = calculateNavStats(selectedPoints);
+      els.navRangeStatus.textContent = `${config.label} · ${first.date} 至 ${last.date}`;
+      els.navStats.innerHTML = [
+        ["涨跌幅", percent(stats.totalReturn), classFor(stats.totalReturn)],
+        ["最大回撤", percent(stats.maxDrawdown), classFor(stats.maxDrawdown)],
+        ["夏普比率", stats.sharpe == null ? "--" : stats.sharpe.toFixed(2), stats.sharpe == null ? "flat" : classFor(stats.sharpe)]
+      ].map((item) => `
+        <div class="nav-stat">
+          <small>${item[0]}</small>
+          <strong class="${item[2]}">${item[1]}</strong>
+        </div>
+      `).join("");
+
+      const rows = navDetailRows(allPoints, selectedPoints).slice().reverse();
+      els.navTable.innerHTML = rows.length ? `
+        <div class="nav-row header">
+          <span>日期</span>
+          <span>净值</span>
+          <span>涨跌幅</span>
+        </div>
+        ${rows.map((row) => `
+          <div class="nav-row">
+            <span>${row.date}</span>
+            <span>${row.nav.toFixed(4)}</span>
+            <span class="${classFor(row.change)}">${percent(row.change)}</span>
+          </div>
+        `).join("")}
+      ` : "";
+    }
+
+    function drawNavChart() {
+      const rect = els.navChart.getBoundingClientRect();
+      const width = rect.width;
+      const height = rect.height;
+      if (!width || !height) return;
+      navCtx.clearRect(0, 0, width, height);
+
+      const points = navPointsForPeriod();
+      if (state.navHistoryLoading[state.selectedId]) {
+        navCtx.fillStyle = "#7a8494";
+        navCtx.font = "13px sans-serif";
+        navCtx.textAlign = "center";
+        navCtx.fillText("读取净值中", width / 2, height / 2);
+        return;
+      }
+      if (points.length < 2) {
+        navCtx.fillStyle = "#7a8494";
+        navCtx.font = "13px sans-serif";
+        navCtx.textAlign = "center";
+        navCtx.fillText("等待净值数据", width / 2, height / 2);
+        return;
+      }
+
+      const values = points.map((p) => p.nav);
+      const rawMin = Math.min(...values);
+      const rawMax = Math.max(...values);
+      const valuePadding = Math.max((rawMax - rawMin) * 0.08, rawMax * 0.003, 0.001);
+      const min = rawMin - valuePadding;
+      const max = rawMax + valuePadding;
+      const span = max - min || 1;
+      const start = points[0].timestamp;
+      const end = points[points.length - 1].timestamp;
+      const timeSpan = end - start || 1;
+      const pad = { left: 52, right: 18, top: 18, bottom: 34 };
+      const plotWidth = width - pad.left - pad.right;
+      const plotHeight = height - pad.top - pad.bottom;
+      const xFor = (timestamp) => pad.left + ((timestamp - start) / timeSpan) * plotWidth;
+      const yFor = (nav) => pad.top + (1 - (nav - min) / span) * plotHeight;
+
+      navCtx.font = "11px sans-serif";
+      navCtx.textAlign = "right";
+      navCtx.textBaseline = "middle";
+      for (let index = 0; index <= 4; index++) {
+        const ratio = index / 4;
+        const y = pad.top + ratio * plotHeight;
+        const value = max - ratio * span;
+        navCtx.strokeStyle = "#e7ebf1";
+        navCtx.lineWidth = 1;
+        navCtx.beginPath();
+        navCtx.moveTo(pad.left, y);
+        navCtx.lineTo(width - pad.right, y);
+        navCtx.stroke();
+        navCtx.fillStyle = "#7a8494";
+        navCtx.fillText(value.toFixed(4), pad.left - 8, y);
+      }
+
+      const dateTicks = [
+        points[0],
+        points[Math.floor((points.length - 1) / 2)],
+        points[points.length - 1]
+      ];
+      navCtx.textBaseline = "top";
+      dateTicks.forEach((point, index) => {
+        navCtx.textAlign = index === 0 ? "left" : index === dateTicks.length - 1 ? "right" : "center";
+        navCtx.fillStyle = "#7a8494";
+        navCtx.fillText(navAxisDateLabel(point.date), xFor(point.timestamp), height - pad.bottom + 10);
+      });
+
+      const gradient = navCtx.createLinearGradient(0, pad.top, 0, height - pad.bottom);
+      gradient.addColorStop(0, "rgba(31, 102, 209, 0.22)");
+      gradient.addColorStop(1, "rgba(31, 102, 209, 0)");
+      navCtx.beginPath();
+      points.forEach((point, index) => {
+        const x = xFor(point.timestamp);
+        const y = yFor(point.nav);
+        if (index === 0) navCtx.moveTo(x, y);
+        else navCtx.lineTo(x, y);
+      });
+      navCtx.lineTo(xFor(end), height - pad.bottom);
+      navCtx.lineTo(xFor(start), height - pad.bottom);
+      navCtx.closePath();
+      navCtx.fillStyle = gradient;
+      navCtx.fill();
+
+      drawHistorySeries(navCtx, points, xFor, yFor, "#1f66d1", 2.5);
+    }
+
+    function drawHistorySeries(context, points, xFor, yFor, color, lineWidth) {
+      if (!points.length) return;
+      context.strokeStyle = color;
+      context.lineWidth = lineWidth;
+      context.lineJoin = "round";
+      context.lineCap = "round";
+      context.beginPath();
+      points.forEach((point, index) => {
+        const x = xFor(point.timestamp);
+        const y = yFor(point.nav);
+        if (index === 0) context.moveTo(x, y);
+        else context.lineTo(x, y);
+      });
+      context.stroke();
+
+      if (points.length <= 30) {
+        context.fillStyle = "#ffffff";
+        context.strokeStyle = color;
+        context.lineWidth = 2;
+        points.forEach((point) => {
+          context.beginPath();
+          context.arc(xFor(point.timestamp), yFor(point.nav), 3.5, 0, Math.PI * 2);
+          context.fill();
+          context.stroke();
+        });
+      }
+    }
+
+    function drawHistoryChart() {
+      const rect = els.historyChart.getBoundingClientRect();
+      const width = rect.width;
+      const height = rect.height;
+      if (!width || !height) return;
+      historyCtx.clearRect(0, 0, width, height);
+
+      const allActualPoints = state.navHistory[state.selectedId] || [];
+      if (state.navHistoryLoading[state.selectedId]) {
+        els.historyStatus.textContent = "读取真实净值中";
+        return;
+      }
+      if (!allActualPoints.length) {
+        els.historyStatus.textContent = "暂未读取到历史净值";
+        historyCtx.fillStyle = "#7a8494";
+        historyCtx.font = "13px sans-serif";
+        historyCtx.textAlign = "center";
+        historyCtx.fillText("暂未读取到历史净值", width / 2, height / 2);
+        return;
+      }
+
+      const backtest = state.historicalBacktests[state.selectedId];
+      if (state.historicalBacktestLoading[state.selectedId]) {
+        els.historyStatus.textContent = els.historyStatus.textContent || "历史回测计算中";
+      } else if (!backtest) {
+        els.historyStatus.textContent = "等待持仓数据后开始回测";
+      } else if (backtest.unavailable) {
+        els.historyStatus.textContent = "缺少有效报告日期或持仓，无法回测";
+      } else if (backtest.error) {
+        els.historyStatus.textContent = "历史行情读取失败，暂无法回测";
+      } else if (backtest.points.length) {
+        els.historyStatus.textContent = `报告披露后 ${backtest.startDate} 起 · ${backtest.points.length} 日 · 行情覆盖 ${(backtest.coverage * 100).toFixed(1)}%`;
+      } else {
+        els.historyStatus.textContent = `${backtest.startDate || "报告日"} 起 · 暂无可用回测点`;
+      }
+
+      const estimatePoints = backtest?.points || [];
+      const startDate = backtest?.startDate || allActualPoints[0].date;
+      const actualPoints = allActualPoints.filter((point) => point.date >= startDate);
+      if (!actualPoints.length) return;
+
+      const allValues = [...actualPoints.map((point) => point.nav), ...estimatePoints.map((point) => point.nav)];
+      const rawMin = Math.min(...allValues);
+      const rawMax = Math.max(...allValues);
+      const valuePadding = Math.max((rawMax - rawMin) * 0.08, rawMax * 0.005, 0.001);
+      const min = rawMin - valuePadding;
+      const max = rawMax + valuePadding;
+      const span = max - min || 1;
+      const start = actualPoints[0].timestamp;
+      const end = actualPoints[actualPoints.length - 1].timestamp;
+      const timeSpan = end - start || 1;
+      const pad = { left: 52, right: 18, top: 18, bottom: 34 };
+      const plotWidth = width - pad.left - pad.right;
+      const plotHeight = height - pad.top - pad.bottom;
+      const xFor = (timestamp) => pad.left + ((timestamp - start) / timeSpan) * plotWidth;
+      const yFor = (nav) => pad.top + (1 - (nav - min) / span) * plotHeight;
+
+      historyCtx.font = "11px sans-serif";
+      historyCtx.textAlign = "right";
+      historyCtx.textBaseline = "middle";
+      for (let index = 0; index <= 4; index++) {
+        const ratio = index / 4;
+        const y = pad.top + ratio * plotHeight;
+        const value = max - ratio * span;
+        historyCtx.strokeStyle = "#e7ebf1";
+        historyCtx.lineWidth = 1;
+        historyCtx.beginPath();
+        historyCtx.moveTo(pad.left, y);
+        historyCtx.lineTo(width - pad.right, y);
+        historyCtx.stroke();
+        historyCtx.fillStyle = "#7a8494";
+        historyCtx.fillText(value.toFixed(4), pad.left - 8, y);
+      }
+
+      const dateTicks = [
+        actualPoints[0],
+        actualPoints[Math.floor((actualPoints.length - 1) / 2)],
+        actualPoints[actualPoints.length - 1]
+      ];
+      historyCtx.textBaseline = "top";
+      dateTicks.forEach((point, index) => {
+        historyCtx.textAlign = index === 0 ? "left" : index === dateTicks.length - 1 ? "right" : "center";
+        historyCtx.fillStyle = "#7a8494";
+        historyCtx.fillText(point.date.slice(5), xFor(point.timestamp), height - pad.bottom + 10);
+      });
+
+      drawHistorySeries(historyCtx, actualPoints, xFor, yFor, "#1f66d1", 2);
+      drawHistorySeries(historyCtx, estimatePoints, xFor, yFor, "#d97706", 2.5);
+    }
+
+    function openDetail(id) {
+      state.selectedId = id;
+      state.detailInfoTab = "holdings";
+      els.homePage.classList.remove("active");
+      els.formulaPage.classList.remove("active");
+      els.detailPage.classList.add("active");
+      void ensureFundNavHistory(id);
+      resizeCanvas();
+      renderDetail();
+      void hydrateFundHoldings(id);
+      void ensureHistoricalBacktest(id);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function openHome() {
+      els.detailPage.classList.remove("active");
+      els.formulaPage.classList.remove("active");
+      els.homePage.classList.add("active");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function openFormula() {
+      els.homePage.classList.remove("active");
+      els.detailPage.classList.remove("active");
+      els.formulaPage.classList.add("active");
+      renderFormula();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function backToDetail() {
+      els.formulaPage.classList.remove("active");
+      els.detailPage.classList.add("active");
+      resizeCanvas();
+      renderDetail();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function updateClocks() {
+      const now = new Date().toLocaleTimeString("zh-CN", { hour12: false });
+      els.clock.textContent = now;
+      els.detailClock.textContent = now;
+      els.formulaClock.textContent = now;
+    }
+
+    function update() {
+      updateClocks();
+    }
+
+    els.search.addEventListener("input", renderHome);
+    els.category.addEventListener("change", renderHome);
+    els.sort.addEventListener("change", () => {
+      state.discoverMode = false;
+      renderHome();
+    });
+    els.quotaToggle.addEventListener("click", (event) => {
+      event.stopPropagation();
+      state.quotaOpen = !state.quotaOpen;
+      renderQuotaPanel();
+    });
+    els.quotaTabs.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-quota-currency]");
+      if (!button) return;
+      state.quotaCurrency = button.dataset.quotaCurrency;
+      state.quotaOpen = true;
+      renderQuotaPanel();
+    });
+    els.favToggle.addEventListener("click", () => {
+      state.showFavoritesOnly = !state.showFavoritesOnly;
+      renderHome();
+    });
+    els.discoverToggle.addEventListener("click", () => {
+      state.discoverMode = !state.discoverMode;
+      renderHome();
+    });
+    els.backBtn.addEventListener("click", openHome);
+    els.backDetailBtn.addEventListener("click", backToDetail);
+    els.formulaBtn.addEventListener("click", openFormula);
+    els.periodTabs.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-period]");
+      if (!button || !NAV_PERIODS[button.dataset.period]) return;
+      state.navPeriod = button.dataset.period;
+      renderNavHistoryPanel();
+      drawNavChart();
+    });
+    els.detailInfoTabs.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-detail-tab]");
+      if (!button) return;
+      state.detailInfoTab = button.dataset.detailTab;
+      renderDetailInfoTabs();
+    });
+    els.feeDrag.addEventListener("input", () => {
+      updateSnapshots();
+      renderHome();
+      renderDetail();
+      void ensureHistoricalBacktest(state.selectedId, true);
+    });
+    window.addEventListener("resize", () => {
+      resizeCanvas();
+      drawNavChart();
+      drawHistoryChart();
+    });
+    document.addEventListener("click", (event) => {
+      if (!state.quotaOpen || event.target.closest(".quota-menu")) return;
+      state.quotaOpen = false;
+      renderQuotaPanel();
+    });
+
+    async function init() {
+      updateClocks();
+      renderHome();
+      let fundUniverse = TRACKED_FUNDS;
+      try {
+        fundUniverse = await buildFundUniverse();
+      } catch (error) {
+        console.warn("fund universe build failed", error);
+        state.universeTotal = TRACKED_FUNDS.length;
+      }
+      updateUniverseStatus(0, fundUniverse.length);
+      state.funds = await loadFundsInBatches(fundUniverse);
+      state.loading = false;
+      if (!state.funds.length) {
+        state.funds = TRACKED_FUNDS.map((item) => applyProxyHoldingsIfNeeded({
+          id: item.code,
+          code: item.code,
+          displayName: item.displayName,
+          fullName: item.displayName,
+          type: "QDII",
+          lastNav: 0,
+          navDate: "",
+          holdingDate: "",
+          annualHoldingDate: "",
+          quarterlyHoldingDate: "",
+          holdings: [],
+          holdingsLoaded: false,
+          holdingsLoading: false,
+          loadError: "资料读取失败"
+        }, item));
+      }
+      updateSnapshots();
+      renderHome();
+      updateUniverseStatus(state.funds.length, state.funds.length);
+      try {
+        await refreshQuotes();
+      } catch (error) {
+        console.warn("quote refresh failed", error);
+      }
+      setInterval(refreshQuotes, 60000);
+      setInterval(update, 1000);
+    }
+
+    init();
+  </script>
+</body>
+</html>
